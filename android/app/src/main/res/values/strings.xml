@@ -1,3 +1,10 @@
 <resources>
     <string name="app_name">Paperlight</string>
+    <string name="limits_channel">App limits</string>
+    <string name="limits_on">App limits are on</string>
+    <string name="limits_left">%1$s: %2$s left today</string>
+    <string name="stop_title">%1$s is done for today</string>
+    <string name="stop_message">You have used your %1$s. It opens again after midnight.</string>
+    <string name="stop_read">Read instead</string>
+    <string name="stop_close">Close</string>
 </resources>

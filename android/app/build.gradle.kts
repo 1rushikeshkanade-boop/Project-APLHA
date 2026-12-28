@@ -19,6 +19,7 @@ android {
         applicationId = "app.paperlight.reader"
         minSdk = 28
         targetSdk = 36
+        versionCode = 2
         versionName = "1.1"
     }
 
@@ -34,15 +35,6 @@ android {
     buildTypes {
         release { signingConfig = signingConfigs.findByName("release") }
         debug { applicationIdSuffix = ".debug" }
-    }
-
-    // Two versions of the same app. Play Protect can block a downloaded app that asks for the accessibility
-    // permission, so "reader" leaves limits out. Its version code is one lower, so "full" installs over it.
-    flavorDimensions += "limits"
-    val release = 1
-    productFlavors {
-        create("reader") { versionCode = release * 10 }
-        create("full") { versionCode = release * 10 + 1 }
     }
 
     // The page in web/ is the single copy; it is packed into the app at build time.

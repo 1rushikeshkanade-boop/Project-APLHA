@@ -1,14 +1,13 @@
 # Paperlight for Android
 
-Shows `web/` across the whole screen, and adds app time limits and an Instagram reel counter.
+Shows `web/` across the whole screen, and closes social apps when their daily time is used up.
 
 | Part | What it does |
 |---|---|
 | `MainActivity` | The full-screen page, including behind the camera; opens PDFs from other apps |
 | `PageBridge` | `window.PLNative`: brightness, bar colours, keep awake, encrypted secrets |
-| `limits/LimitsService` | The accessibility service: times limited apps, counts reels, closes them at the limit |
-| `limits/ReelTracker` | The counting rules, without any Android code |
-| `limits/LimitsOverlay` | The floating counter and the "done for today" card |
+| `limits/LimitsService` | Runs while an app has a limit; checks which app is open and covers it at the limit |
+| `limits/UsageToday`, `UsageTally` | Time used today, added up from Android's own usage record |
 | `limits/LimitsBridge` | `window.PLLimits`, used by `web/limits.js` |
 | `instagram-standin/` | A test app that takes Instagram's place on an emulator. Never ship it |
 
@@ -21,26 +20,21 @@ Needs JDK 17 or later and the Android SDK (platform 36).
 
 The signing key is not in the repository. Every update must be signed with the same key, or phones refuse it.
 
-## When reel counting stops working
+## Permissions
 
-Counting relies on the name of one Instagram view, `SocialApps.REELS_VIEW`. If an Instagram update renames it, the
-counter no longer appears. In Paperlight, Settings > Reels > "Last reel counted" shares a report with the names of the
-lists that were scrolled; put the new name in `SocialApps`.
+Limits need usage access and "display over other apps". They are asked for only after the user agrees in Paperlight, and
+nothing about usage leaves the phone. Don't add an accessibility service, a notification listener or SMS permissions:
+[Play Protect blocks](https://developers.google.com/android/play-protect/warning-dev-guidance) downloaded apps that have them.
 
-## Limits and privacy
-
-- Android sends the service events only from the apps that have a limit, plus Instagram while reels are counted.
-- Only limits, today's numbers, the time of the last counted reel and names of scrolled Instagram lists are saved, on the phone.
-- The service does nothing until the user agrees in Paperlight, which Google Play requires. Before publishing there, the
-  Play Console also needs the accessibility declaration and a video.
+Before publishing on Google Play, declare usage access and the special-use foreground service in the Play Console.
 
 ## Test plan
 
 | Area | How it is tested |
 |---|---|
-| Counting rules: repeats, going back, flings, refreshed list, missing page numbers | `./gradlew :app:testReleaseUnitTest` |
-| Counter, reel limit, time limit, consent, new day | `tests/phone_test.py` on an emulator with the stand-in |
-| Limits screen | Browser, with a stand-in for `window.PLLimits` (`tests/limits.test.cjs` in the repository root) |
-| Real Instagram, battery use, phone makers that stop background services | Only on a real phone |
+| Adding up time: several visits, midnight, screen off, split screen | `./gradlew :app:testReleaseUnitTest` |
+| Closing at the limit, reopening, restarts, missing permission | `tests/phone_test.py` on an emulator with the stand-in |
+| Limits screen | `tests/limits.test.cjs` in the repository root |
+| Real Instagram, battery use, phone makers that stop background apps | Only on a real phone |
 
     ADB=path/to/adb SLOW=3 python3 tests/phone_test.py     # SLOW stretches the waits for emulators without KVM

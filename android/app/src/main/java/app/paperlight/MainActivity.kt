@@ -29,6 +29,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
+import app.paperlight.limits.LimitsBridge
+import app.paperlight.limits.LimitsService
 import org.json.JSONObject
 import java.io.IOException
 
@@ -92,7 +94,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         web.onResume()
-        // The user may be back from switching the limits permission on or off.
+        // The user may be back from allowing or refusing a permission that limits need.
+        LimitsService.update(this)
         if (pageReady) web.evaluateJavascript("window.plLimitsChanged && window.plLimitsChanged()", null)
     }
 
@@ -124,7 +127,7 @@ class MainActivity : ComponentActivity() {
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             addJavascriptInterface(PageBridge(this@MainActivity), "PLNative")
-            addLimits(this@MainActivity)
+            addJavascriptInterface(LimitsBridge(this@MainActivity), "PLLimits")
             webViewClient = PageClient(assets)
             webChromeClient = FileChooser()
         }
