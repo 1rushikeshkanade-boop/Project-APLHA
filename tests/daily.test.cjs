@@ -4,10 +4,10 @@ let env; before(async () => { env = await start() }); after(() => env.stop());
 
 /* Stands in for the Android app: remembers what the page asked for. */
 const app = () => {
-  window.app = { reminders: [], asked: 0, usage: 0, state: 'on', access: true, social: false };
+  window.app = { reminders: [], asked: 0, usage: 0, state: 'on', access: true };
   window.PLNative = {
     setReminders: j => window.app.reminders.push(JSON.parse(j)), reminderState: () => window.app.state, askReminders: () => window.app.asked++, askUsage: () => window.app.usage++,
-    usageDays: () => JSON.stringify({ access: window.app.access, social: window.app.social, days: window.app.access ? [
+    usageDays: () => JSON.stringify({ access: window.app.access, days: window.app.access ? [
       { day: '2026-12-29', apps: [{ id: 'com.instagram.android', name: 'Instagram', min: 42 }, { id: 'x', name: '<b id=bad>YouTube</b>', min: 75 }] },
       { day: '2026-12-28', apps: [{ id: 'com.instagram.android', name: 'Instagram', min: 60 }] }] : [] })
   };
@@ -61,7 +61,7 @@ run('reminders are off until switched on, then sent to the app and sent again af
 });
 run('times can be changed, also past midnight, without losing a goal that is being typed', { init: app }, async (t, p) => {
   await t.act('water'); await t.act('rem'); await p.fill('#dyGoal', '2750'); await p.selectOption('[data-rem=from]', '22:00'); await p.selectOption('[data-rem=to]', '02:00');
-  assert.deepEqual((await last(p)).items.map(i => i.time), ['22:00', '00:00', '02:00']); assert.equal(await p.inputValue('#dyGoal'), '2750');
+  assert.deepEqual((await last(p)).items.map(i => i.time), ['22:00', '00:00', '02:00']); assert.match(await p.textContent('#daySheet'), /up to an hour late/); assert.equal(await p.inputValue('#dyGoal'), '2750');
   await p.selectOption('[data-rem=to]', '22:00'); await p.selectOption('[data-rem=every]', '30'); assert.deepEqual((await last(p)).items.map(i => i.time), ['22:00']);
 });
 run('reminders stop for the day at the goal, and return after an undo or on the next day', { init: app }, async (t, p) => {
@@ -148,8 +148,7 @@ run('reading counts by itself while a book is open and used, and never twice', {
 });
 run('phone apps are shown per day and for the week, and names cannot run code', { init: app }, async (t, p) => {
   assert.match(await t.card('Time').textContent(), /1 h 57 min on your phone in total/); assert.equal(await p.locator('#bad').count(), 0); await t.act('time'); await t.act('range', 7); assert.match(await p.textContent('#daySheet'), /Instagram1 h 42 min/);
-  await t.close(); await p.evaluate(() => { window.app.social = true; window.plRemindersChanged() }); assert.match(await t.card('Time').textContent(), /in social apps in total/);
-  await p.evaluate(() => { window.app.access = false; window.plRemindersChanged() }); await t.act('usage'); assert.equal(await p.evaluate(() => window.app.usage), 1);
+  await t.close(); await p.evaluate(() => { window.app.access = false; window.plRemindersChanged() }); await t.act('usage'); assert.equal(await p.evaluate(() => window.app.usage), 1);
 });
 run('an app without the new functions, or with a broken answer, does not break Today', { init: () => { window.PLNative = { usageDays: () => 'oops', setReminders() { throw new Error('no') } } } }, async (t, p) => { await t.act('drink', 250); assert.match(await big(p), /^250 ml/); assert.match(await t.card('Time').textContent(), /newer version/) });
 
