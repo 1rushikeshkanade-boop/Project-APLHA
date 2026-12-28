@@ -126,7 +126,7 @@ h2.sec button{font-size:14px;color:var(--acc);font-weight:600}
   <div id="limitsSlot"></div>
   <p class="note" style="margin-top:-6px">These are your reading defaults. Every book opens with them, and changes you make while reading are saved here.</p>
   <div id="moreAa"></div>
-  <h2 class="sec">Chapter stories</h2>
+  <h2 class="sec">AI features</h2>
   <div class="box" id="moreStories"></div>
   <h2 class="sec">On this device</h2>
   <div class="box" id="moreDev"></div>
@@ -217,7 +217,8 @@ body.dragging .drop{border-color:var(--acc);color:var(--acc)}
 #slider{width:100%;accent-color:#0a7d86;height:30px}
 #botc .l2{display:flex;align-items:center;gap:12px;min-height:40px}
 #botc .l2 #chap{flex:1}
-#stBtn{flex:none;height:40px;padding:0 16px;border-radius:10px;background:var(--rink);color:var(--rbg);font-weight:600;font-size:14px}
+#stBtn,#askBtn{flex:none;height:40px;padding:0 14px;border-radius:10px;background:var(--rink);color:var(--rbg);font-weight:600;font-size:14px}
+#askBtn{background:none;color:var(--rink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rink) 35%,transparent)}
 #chap{font-size:13px;color:var(--rmute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #gotoF{display:flex;gap:8px;margin-top:8px}
 #gotoF input{flex:1;height:42px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--rink) 25%,transparent);background:none;padding:0 12px;font-size:16px}
@@ -242,7 +243,7 @@ body.dragging .drop{border-color:var(--acc);color:var(--acc)}
   <footer id="botc" class="chrome">
     <div class="l1"><button id="pgLbl" aria-label="Go to page"></button><span id="pct"></span></div>
     <input type="range" id="slider" min="1" max="1" value="1" aria-label="Move through the book">
-    <div class="l2"><div id="chap"></div><button id="stBtn" hidden></button></div>
+    <div class="l2"><div id="chap"></div><button id="askBtn">Ask</button><button id="stBtn" hidden></button></div>
     <form id="gotoF" hidden><input id="gotoI" type="number" inputmode="numeric" min="1" placeholder="Page number" aria-label="Page number"><button>Go</button></form>
   </footer>
   <div id="warm"></div><div id="dim"></div>
@@ -327,8 +328,11 @@ body.dragging .drop{border-color:var(--acc);color:var(--acc)}
 <script>if(!window.pdfjsLib){window.__plCdn=1;document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"><\/script>')}</script>
 <script src="reader.js"></script>
 <link rel="stylesheet" href="stories.css">
+<link rel="stylesheet" href="ask.css">
+<script src="ai.js"></script>
 <script src="storyart.js"></script>
 <script src="stories.js"></script>
+<script src="ask.js"></script>
 <script src="limits.js"></script>
 </body>
 </html>

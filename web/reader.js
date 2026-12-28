@@ -18,15 +18,15 @@ const LS={get(k,d){try{const v=localStorage.getItem('pl.'+k);return v?JSON.parse
 const DEF={theme:'white',bright:100,warm:0,autoNight:false,mode:'page',font:'literata',size:5,lh:1,margin:1,align:'justify',fit:'page',anim:true,awake:true,clock:true,prog:0};
 const S=Object.assign({},DEF,LS.get('settings',{}));
 const saveS=()=>LS.set('settings',S);
-const V=Object.assign({view:'home',filter:'all',sort:'recent',list:false},LS.get('ui',{}));
-const saveV=()=>LS.set('ui',{view:V.view,filter:V.filter,sort:V.sort,list:V.list});
+const V=Object.assign({view:'home',filter:'all',sort:'recent',list:false,shelves:false},LS.get('ui',{}));
+const saveV=()=>LS.set('ui',{view:V.view,filter:V.filter,sort:V.sort,list:V.list,shelves:V.shelves});
 const FONTS={literata:['Literata','Literata,Georgia,serif'],classic:['Classic serif','Georgia,"Times New Roman",serif'],sans:['Inter','Inter,system-ui,sans-serif'],hyper:['Hyperlegible','"Atkinson Hyperlegible",Verdana,sans-serif']};
 const SIZES=[14,15,16,17,18,20,22,24,27,30];
 const LHS=[1.35,1.6,1.9], TMARG=[14,26,44], PMARG=[0,8,20];
 
 /* ---------- book database (IndexedDB, memory fallback) ---------- */
-const DB={db:null,ok:false,mem:{books:new Map(),files:new Map(),stories:new Map()},
-  async open(){try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('paperlight',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('books'))d.createObjectStore('books',{keyPath:'id'});if(!d.objectStoreNames.contains('files'))d.createObjectStore('files',{keyPath:'id'});if(!d.objectStoreNames.contains('stories'))d.createObjectStore('stories',{keyPath:'id'})};r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();res(r.result)};r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))});this.ok=true}catch(e){this.ok=false}},
+const DB={db:null,ok:false,mem:{books:new Map(),files:new Map(),stories:new Map(),answers:new Map()},
+  async open(){try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('paperlight',3);r.onupgradeneeded=()=>{for(const n of ['books','files','stories','answers'])if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n,{keyPath:'id'})};r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();res(r.result)};r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))});this.ok=true}catch(e){this.ok=false}},
   tx(st,mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction(st,mode);const q=fn(t.objectStore(st));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
   async all(st='books'){if(this.ok){try{return await this.tx(st,'readonly',s=>s.getAll())||[]}catch(e){}}return [...this.mem[st].values()]},
   async put(st,v){if(this.ok){try{await this.tx(st,'readwrite',s=>s.put(v));return true}catch(e){console.warn(e)}}this.mem[st].set(v.id,v);return false},
@@ -65,8 +65,31 @@ function renderHome(){const el=$('#homeBody');el.replaceChildren();
   const recent=[...books].sort((a,b)=>b.added-a.added).filter(b=>b!==cur).slice(0,12);
   if(recent.length)h+=`<h2 class="sec">Recently added <button data-view="lib">See library</button></h2><div class="shelf">${recent.map(cardHTML).join('')}</div>`;
   el.innerHTML=h}
-function renderLib(){const F=[['all','All'],['unread','Unread'],['reading','In progress'],['done','Finished']];
-  $('#libTools').innerHTML=F.map(([k,l])=>`<button class="chip" data-filter="${k}" aria-pressed="${V.filter===k}">${l}</button>`).join('')+`<span class="sp"></span><select class="sel" id="sortSel" aria-label="Sort books"><option value="recent">Recent</option><option value="title">Title</option><option value="progress">Progress</option><option value="added">Date added</option></select><button class="ico" data-list="0" aria-label="Cover view" aria-pressed="${!V.list}">${ICON.grid}</button><button class="ico" data-list="1" aria-label="List view" aria-pressed="${V.list}">${ICON.list}</button>`;
+/* ---------- shelves by subject. A science subject lets Ask read formulas and figures from the page picture by default. ---------- */
+let subjects=LS.get('subjects',[]);const saveSubjects=()=>LS.set('subjects',subjects);
+const IDEAS=[['Physics',1],['Chemistry',1],['Biology',1],['Maths',1],['Psychology',1],['Technology',1],['Economics',0],['Business',0],['Power and people',0],['History',0],['Philosophy',0]];
+const isScience=b=>!!(b&&b.subject&&(subjects.find(s=>s.name===b.subject)||{}).science);
+const bookCount=n=>`${n} book${n===1?'':'s'}`;
+function shelvesHTML(){const row=(name,L,mine)=>`<section class="subj"><h2 class="sec"><span>${esc(name)}<small>${bookCount(L.length)}</small></span>${mine?`<button data-sj="edit" data-name="${esc(name)}" aria-label="Edit ${esc(name)}">Edit</button>`:''}</h2><div class="shelf">${L.map(cardHTML).join('')}${mine?`<button class="addc" data-sj="add" data-name="${esc(name)}" aria-label="Add a book to ${esc(name)}"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add a book</button>`:''}</div></section>`;
+  const by=n=>books.filter(b=>(b.subject||'')===n).sort((a,b)=>(b.opened||b.added)-(a.opened||a.added)),none=by('');
+  return `${subjects.length?'':'<p class="note" style="margin:0 0 14px">Make a shelf for each subject you want to understand, then add its books.</p>'}<button class="btn" data-sj="new">New subject</button>${subjects.map(s=>row(s.name,by(s.name),true)).join('')}${none.length?row('No subject yet',none):''}`}
+let sjBook=null,sjOld=null; /* the book waiting for a subject; the subject being edited */
+function editSubject(old,book){sjOld=old||null;sjBook=book||null;const s=subjects.find(x=>x.name===old)||{name:'',science:false},have=new Set(subjects.map(x=>x.name.toLowerCase()));
+  $('#menuBody').innerHTML=`<form id="sjForm"><div class="cv-h">${old?'Edit subject':'New subject'}</div><input id="sjName" class="fld" maxlength="40" autocomplete="off" placeholder="Name of the subject" aria-label="Name of the subject" value="${esc(s.name)}">
+    ${old?'':`<div class="chips">${IDEAS.filter(([n])=>!have.has(n.toLowerCase())).map(([n,k])=>`<button type="button" class="chip" data-sj="idea" data-name="${n}" data-sci="${k}">${n}</button>`).join('')}</div>`}
+    <div class="sw"><span>Science or maths<small>When you ask about a page, its formulas and figures are read too</small></span><button type="button" class="tg" id="sjSci" role="switch" data-sj="sci" aria-checked="${!!s.science}" aria-label="Science or maths"></button></div>
+    <button class="btn cv-go">Save</button>${old?`<button type="button" class="mi red" data-sj="del">Remove this shelf</button>`:''}</form>`;openSheet('menuSheet')}
+function chooseSubject(id){const b=books.find(x=>x.id===id);if(!b)return;if(!subjects.length){editSubject(null,b);return}
+  $('#menuBody').innerHTML=`<div class="cv-h">Subject for ${esc(b.title)}</div>${[...subjects.map(s=>s.name),''].map(n=>`<button class="mi" data-sj="set" data-id="${esc(id)}" data-name="${esc(n)}" aria-pressed="${(b.subject||'')===n}"><span style="flex:1">${esc(n||'No subject')}</span>${(b.subject||'')===n?'✓':''}</button>`).join('')}<button class="mi" data-sj="newfor" data-id="${esc(id)}">New subject…</button>`;openSheet('menuSheet')}
+async function setSubject(b,name){b.subject=name;await DB.put('books',b)}
+async function saveSubject(){const name=$('#sjName').value.replace(/\s+/g,' ').trim(),science=$('#sjSci').getAttribute('aria-checked')==='true';if(!name){toast('Give the subject a name');return}
+  if(subjects.some(s=>s.name!==sjOld&&s.name.toLowerCase()===name.toLowerCase())){toast('You already have that subject');return}
+  const s=subjects.find(x=>x.name===sjOld);if(s){for(const b of books.filter(b=>b.subject===s.name))await setSubject(b,name);s.name=name;s.science=science}else subjects.push({name,science});
+  saveSubjects();if(sjBook)await setSubject(sjBook,name);closeSheets();renderLibrary()}
+function renderLib(){const seg=`<div class="seg" style="flex:1 0 100%"><button data-sj="view" data-on="" aria-pressed="${!V.shelves}">All books</button><button data-sj="view" data-on="1" aria-pressed="${V.shelves}">By subject</button></div>`;
+  if(V.shelves&&books.length&&!$('#q').value.trim()){$('#libTools').innerHTML=seg;$('#libBody').innerHTML=shelvesHTML();return}
+  const F=[['all','All'],['unread','Unread'],['reading','In progress'],['done','Finished']];
+  $('#libTools').innerHTML=(books.length?seg:'')+F.map(([k,l])=>`<button class="chip" data-filter="${k}" aria-pressed="${V.filter===k}">${l}</button>`).join('')+`<span class="sp"></span><select class="sel" id="sortSel" aria-label="Sort books"><option value="recent">Recent</option><option value="title">Title</option><option value="progress">Progress</option><option value="added">Date added</option></select><button class="ico" data-list="0" aria-label="Cover view" aria-pressed="${!V.list}">${ICON.grid}</button><button class="ico" data-list="1" aria-label="List view" aria-pressed="${V.list}">${ICON.list}</button>`;
   $('#sortSel').value=V.sort;
   const q=$('#q').value.trim().toLowerCase();
   let L=books.filter(b=>V.filter==='all'||(V.filter==='unread'&&!b.opened&&!b.finished)||(V.filter==='reading'&&b.opened&&!b.finished)||(V.filter==='done'&&b.finished));
@@ -150,7 +173,7 @@ async function openBook(id){const b=books.find(x=>x.id===id);if(!b)return;
   r.classList.remove('ui');
   await render(0);$('#spin').hidden=true;R.t0=Date.now();
   loadOutline().then(updateUI);updateUI();wake()}
-function closeReader(){if(!R.open)return;if(window.PLStories)window.PLStories.onClose();trackTime();saveProgress(true);R.open=false;closeSheets();nat('immersive',false);
+function closeReader(){if(!R.open)return;if(window.PLStories)window.PLStories.onClose();if(window.PLAsk)window.PLAsk.onClose();trackTime();saveProgress(true);R.open=false;closeSheets();nat('immersive',false);
   $('#reader').hidden=true;$('#reader').classList.remove('ui','bm');$('#gotoF').hidden=true;
   R.tok++;R.stok++;if(R.pdf){R.pdf.destroy();R.pdf=null}R.cache.clear();R.texts.clear();R.book=null;
   applyLook();renderLibrary();if(location.hash==='#reading')history.back()}
@@ -276,34 +299,36 @@ async function runSearch(q){q=q.trim();R.lastQ=q;const tok=++R.stok,out=$('#sRes
 function openMenu(id){const b=books.find(x=>x.id===id);if(!b)return;
   $('#menuBody').innerHTML=`<div class="mh">${coverHTML(b)}<div><b>${esc(b.title)}</b><span>${esc(b.author?b.author+' · ':'')}${b.pages} pages · ${(b.size/1048576).toFixed(1)} MB</span></div></div>
   <button class="mi" data-open="${esc(b.id)}">Open book</button>
+  <button class="mi" data-sj="choose" data-id="${esc(b.id)}">Subject: ${esc(b.subject||'none')}</button>
   <button class="mi" data-mark="${esc(b.id)}">${b.finished?'Mark as unread':'Mark as read'}</button>
   <button class="mi red" data-del="${esc(b.id)}">Remove from this device</button>`;
   openSheet('menuSheet')}
 
 /* import */
 async function makeCover(pdf){try{const pg=await pdf.getPage(1),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:360/v0.width}),c=document.createElement('canvas');c.width=Math.floor(v.width);c.height=Math.floor(v.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:v}).promise;return c.toDataURL('image/jpeg',.82)}catch(e){return ''}}
-async function addBuffer(name,size,buf){if(books.some(b=>b.name===name&&b.size===size))return 'dup';
+async function addBuffer(name,size,buf,subject){const same=books.find(b=>b.name===name&&b.size===size);if(same){if(subject&&same.subject!==subject)await setSubject(same,subject);return 'dup'}
   const pdf=await loadDoc(new Uint8Array(buf.slice(0)));
   let title='',author='';try{const md=await pdf.getMetadata();title=String(md.info&&md.info.Title||'').trim();author=String(md.info&&md.info.Author||'').trim()}catch(e){}
   if(!title||title.length<2||/^(untitled|microsoft word|document\d*$)|\.(pdf|docx?|indd)$/i.test(title))title=name.replace(/\.pdf$/i,'').replace(/[_]+/g,' ').trim();
   const cover=await makeCover(pdf),pages=pdf.numPages;await pdf.destroy();
   const id='b'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-  const b={id,title,author,name,size,pages,added:Date.now(),opened:0,page:1,frac:0,finished:false,cover,bookmarks:[]};
+  const b={id,title,author,name,size,pages,added:Date.now(),opened:0,page:1,frac:0,finished:false,cover,bookmarks:[],subject:subject||''};
   const ok=await DB.put('files',{id,data:buf});await DB.put('books',b);books.push(b);return ok?'ok':'mem'}
-async function importFiles(list){const files=[...list].filter(f=>/pdf/i.test(f.type)||/\.pdf$/i.test(f.name));
+async function importFiles(list,subject){const files=[...list].filter(f=>/pdf/i.test(f.type)||/\.pdf$/i.test(f.name));
   if(!files.length){toast('Choose PDF files');return}
   if(!lib){toast('The reader needs a connection the first time it loads.',4000);return}
   let add=0,dup=0,fail=0,mem=false;
   for(const [i,f] of files.entries()){toast(`Adding ${files.length>1?(i+1)+' of '+files.length+': ':''}${f.name}`,0);
-    try{const r=await addBuffer(f.name,f.size,await f.arrayBuffer());if(r==='dup')dup++;else{add++;if(r==='mem')mem=true}}catch(e){console.error(e);fail++;toast(`Couldn't add ${f.name}: ${e&&e.name==='PasswordException'?'it is password-protected':e&&e.message==='timeout'?'it took too long to read':'it may be damaged'}`,4500);await new Promise(r=>setTimeout(r,1800))}}
+    try{const r=await addBuffer(f.name,f.size,await f.arrayBuffer(),subject);if(r==='dup')dup++;else{add++;if(r==='mem')mem=true}}catch(e){console.error(e);fail++;toast(`Couldn't add ${f.name}: ${e&&e.name==='PasswordException'?'it is password-protected':e&&e.message==='timeout'?'it took too long to read':'it may be damaged'}`,4500);await new Promise(r=>setTimeout(r,1800))}}
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   renderLibrary();if(fail&&!add&&!dup)return;toast(add?`Added ${add} book${add>1?'s':''}${dup?` · ${dup} already here`:''}${mem?' · this browser won\u2019t keep them after closing':''}`:(dup?'Already in your library':'Nothing added'),3200)}
 async function addSample(){if(!lib){toast('The reader needs a connection the first time it loads.',4000);return}
   try{const bin=atob(SAMPLE),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const r=await addBuffer('Welcome to Paperlight.pdf',u.length,u.buffer);renderLibrary();if(r==='dup')toast('The guide book is already in your library');else{const b=books.find(x=>x.name==='Welcome to Paperlight.pdf');if(b)openBook(b.id)}}catch(e){console.error(e);toast('Could not add the guide book')}}
 
 /* ---------- events ---------- */
-$('#addBtn').onclick=()=>$('#file').click();
-$('#file').onchange=e=>{importFiles(e.target.files);e.target.value=''};
+let addTo='';const pickFiles=(subject='')=>{addTo=subject;$('#file').click()};
+$('#addBtn').onclick=()=>pickFiles();
+$('#file').onchange=e=>{importFiles(e.target.files,addTo);e.target.value=''};
 $('#q').addEventListener('input',()=>{if(V.view!=='lib')setView('lib');renderLib()});
 $('#srchBtn').onclick=()=>{$('#top').classList.add('searching');$('#q').focus()};
 $('#q').addEventListener('blur',()=>{if(!$('#q').value)$('#top').classList.remove('searching')});
@@ -313,14 +338,22 @@ addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('d
 
 document.addEventListener('click',async e=>{const t=e.target.closest('button,a,[data-open]');if(!t)return;const d=t.dataset;
   if(d.view){setView(d.view);return}
-  if(d.act==='add'){$('#file').click();return}
+  if(d.act==='add'){pickFiles();return}
+  if(d.sj){const b=d.id&&books.find(x=>x.id===d.id);
+    if(d.sj==='view'){V.shelves=!!d.on;saveV();renderLib()}
+    else if(d.sj==='add')pickFiles(d.name);else if(d.sj==='new')editSubject();else if(d.sj==='newfor')editSubject(null,b);else if(d.sj==='edit')editSubject(d.name);else if(d.sj==='choose')chooseSubject(d.id);
+    else if(d.sj==='idea'){$('#sjName').value=d.name;$('#sjSci').setAttribute('aria-checked',d.sci==='1')}
+    else if(d.sj==='sci')t.setAttribute('aria-checked',t.getAttribute('aria-checked')!=='true');
+    else if(d.sj==='set'&&b){await setSubject(b,d.name);closeSheets();renderLibrary()}
+    else if(d.sj==='del'){const n=sjOld;closeSheets();if(await ask(`Remove the ${n} shelf? Its books stay in your library.`)){for(const x of books.filter(x=>x.subject===n))await setSubject(x,'');subjects=subjects.filter(x=>x.name!==n);saveSubjects();renderLibrary()}}
+    return}
   if(d.act==='sample'){addSample();return}
   if(d.open){closeSheets();openBook(d.open);return}
   if(d.menu){openMenu(d.menu);return}
   if(d.filter){V.filter=d.filter;saveV();renderLib();return}
   if(d.list){V.list=d.list==='1';saveV();renderLib();return}
   if(d.mark){const b=books.find(x=>x.id===d.mark);if(b){b.finished=!b.finished;if(b.finished&&!b.opened)b.opened=Date.now();await DB.put('books',b)}closeSheets();renderLibrary();return}
-  if(d.del){const b=books.find(x=>x.id===d.del);closeSheets();if(b&&await ask(`Remove "${b.title}" from this device? Its file and reading progress will be deleted.`)){await DB.del('files',b.id);await DB.del('books',b.id);if(window.PLStories)await window.PLStories.forget(b.id);books=books.filter(x=>x!==b);renderLibrary();toast('Removed')}return}
+  if(d.del){const b=books.find(x=>x.id===d.del);closeSheets();if(b&&await ask(`Remove "${b.title}" from this device? Its file and reading progress will be deleted.`)){await DB.del('files',b.id);await DB.del('books',b.id);if(window.PLStories)await window.PLStories.forget(b.id);if(window.PLAsk)await window.PLAsk.forget(b.id);books=books.filter(x=>x!==b);renderLibrary();toast('Removed')}return}
   if(d.k){const v=d.v,cur=S[d.k];S[d.k]=typeof DEF[d.k]==='number'?Number(v):v;if(String(cur)!==String(S[d.k]))settingChanged(d.k);return}
   if(d.t){S[d.t]=!S[d.t];settingChanged(d.t);return}
   if(d.step){const v=clamp(S.size+Number(d.step),1,SIZES.length);if(v!==S.size){S.size=v;settingChanged('size')}return}
@@ -332,7 +365,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,a,[
 });
 document.addEventListener('input',e=>{const r=e.target.dataset&&e.target.dataset.r;if(r){S[r]=Number(e.target.value);saveS();applyLook()}});
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.r){saveS();repaintControls()}if(e.target.id==='sortSel'){V.sort=e.target.value;saveV();renderLib()}});
-document.addEventListener('submit',e=>{if(e.target.id==='sForm'){e.preventDefault();runSearch($('#sIn').value)}});
+document.addEventListener('submit',e=>{if(e.target.id==='sForm'){e.preventDefault();runSearch($('#sIn').value)}else if(e.target.id==='sjForm'){e.preventDefault();saveSubject()}});
 $('#scrim').onclick=()=>closeSheets();
 
 /* reader controls */
@@ -365,8 +398,8 @@ addEventListener('keydown',e=>{if(!R.open||(window.PLStories&&window.PLStories.p
   else if(e.key==='Escape'){if(anySheet())closeSheets();else if(rd.classList.contains('ui'))rd.classList.remove('ui');else closeReader()}});
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(R.open){const f=curFrac();R.cache.clear();R.frac=f;render(0)}},180)});
 
-/* ---------- what stories.js may use ---------- */
-window.PL={$,esc,clamp,toast,ask,nat,NAT,DB,R,LS,go,wake,pageText,openSheet,closeSheets,paintNav,closeChrome:()=>rd.classList.remove('ui')};
+/* ---------- what ai.js, stories.js and ask.js may use ---------- */
+window.PL={$,esc,clamp,toast,ask,nat,NAT,DB,R,LS,go,wake,pageText,openSheet,closeSheets,paintNav,isScience,closeChrome:()=>rd.classList.remove('ui')};
 
 /* ---------- start ---------- */
 const ready=window.PL.ready=(async()=>{await DB.open();books=await DB.all();})();
