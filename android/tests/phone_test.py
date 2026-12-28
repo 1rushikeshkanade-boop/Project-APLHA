@@ -35,7 +35,7 @@ def on_top():
 
 
 def running():
-    return "LimitsService" in sh(f"dumpsys activity services {APP}")
+    return bool(re.search(r"ServiceRecord\{.*LimitsService", sh(f"dumpsys activity services {APP}")))
 
 
 def covered():
@@ -52,6 +52,7 @@ def set_up(minutes, agreed=True, usage=True, overlay=True):
     """A phone with these settings, just after Paperlight was opened."""
     sh(f"am force-stop {INSTA}; am force-stop {APP}; input keyevent HOME")
     allow = {True: "allow", False: "deny"}
+    sh(f"pm grant {APP} android.permission.POST_NOTIFICATIONS")
     sh(f"appops set {APP} GET_USAGE_STATS {allow[usage]}; appops set {APP} SYSTEM_ALERT_WINDOW {allow[overlay]}")
     xml = f'<map><boolean name="agreed" value="{str(agreed).lower()}" /><int name="minutes:{INSTA}" value="{minutes}" /></map>'
     sh(f"""echo '{xml}' | run-as {APP} sh -c 'mkdir -p shared_prefs; cat > shared_prefs/limits.xml'""")
