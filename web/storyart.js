@@ -1,6 +1,6 @@
 /* Paperlight story art: draws a scene as layers of cut paper with a light behind them.
    The AI only names what is in a scene (place, light, people, things). Everything visible is drawn here,
-   so a scene costs a few dozen words of AI output instead of an image. */
+   so a scene costs a few dozen words of AI output instead of an image. read() turns the AI's one-line picture into a scene. */
 {
 /* Each light is a ramp from the lit back of the box to the front sheet: glow, sky, three paper tones, front, and the lit accent. */
 const LIGHTS={
@@ -117,7 +117,7 @@ const INDOORS=new Set(['court','room','library','lab','underground','idea']);
 
 /* ---------- people: about 100 tall, feet at 0, facing right ---------- */
 const OUTFIT={king:'robe',queen:'gown',noble:'coat',soldier:'mail',scholar:'robe',scientist:'coat',man:'suit',woman:'gown',child:'suit',elder:'robe',trader:'suit',stranger:'cloak'};
-function person(who,pose,C,holds){
+function person(who,pose,C,holds,gift=0){
   const a=C.a,b=C.b,k=C.k,fit=OUTFIT[who]||'suit';let low='',up='',back='',front='',lean=0,drop=0;
   const legs=pose==='walk'?l('M-4,-44 L-15,-3 M4,-44 L17,-22 L14,-2',a,9):l('M-5,-44 L-7,-3 M5,-44 L7,-3',a,9)+l('M-7,-2 H-1 M7,-2 H13',a,5);
   const skirt={robe:'M-12,-48 C-18,-26 -21,-8 -23,0 H23 C21,-8 18,-26 12,-48Z',gown:'M-7,-50 C-14,-34 -26,-14 -29,0 H29 C26,-14 14,-34 7,-50Z',cloak:'M-15,-50 C-22,-28 -25,-8 -27,0 L-14,-4 L0,0 L14,-4 L27,0 C25,-8 22,-28 15,-50Z',coat:'M-11,-48 C-15,-34 -17,-24 -17,-17 H17 C17,-24 15,-34 11,-48Z'}[fit];
@@ -152,8 +152,9 @@ function person(who,pose,C,holds){
   if(who==='stranger')up+=p('M-13,-84 C-17,-100 -6,-112 3,-108 C13,-104 14,-92 11,-84Z',a)+e(4,-92,5,7,b);
   const T=THINGS[holds];
   const held=T?`<g transform="translate(${hand[0]} ${hand[1]}) scale(${holds==='spear'||holds==='sword'||holds==='flag'?.5:.34})${holds==='sword'&&pose!=='stand'?' rotate(155)':''}"><g transform="translate(0 ${holds==='sword'?84:holds==='spear'||holds==='flag'?60:34})">${T(GLOWS.has(holds)?a:k,GLOWS.has(holds)?b:a,GLOWS.has(holds)?k:b)}</g></g>`:'';
-  const upper=`<g transform="translate(0 ${drop}) rotate(${lean} 0 -46)">${back}${up}${held}${front}</g>`;
-  return low+upper;
+  /* The body breathes, and the front arm moves from the shoulder together with whatever it holds. */
+  const upper=`<g transform="translate(0 ${drop}) rotate(${lean} 0 -46)"><g class="${pose==='bow'?'dip':'bob'}" style="transform-origin:0 -46px">${back}${up}<g class="arm arm-${pose}" style="transform-origin:10px -73px">${gift?`<g class="act a-give" style="--gx:${gift}px">${held}</g>`:held}${front}</g></g></g>`;
+  return pose==='walk'?`<g class="hop">${low+upper}</g>`:low+upper;
 }
 function crowd(C,R){let s='';for(let i=0;i<9;i++){const x=-74+i*18.5+R()*6,h=.72+R()*.2;s+=`<g transform="translate(${x} ${i%2?-3:2}) scale(${h})">${c(0,-88,10,i%3?C.a:C.m)}${p('M-17,0 V-58 Q-16,-78 0,-78 Q16,-78 17,-58 V0Z',i%3?C.a:C.m)}</g>`}return s}
 
@@ -190,20 +191,30 @@ function words(t,max=11){const w=String(t||'').trim().slice(0,40).split(/\s+/),o
 function label(x,y,t,f,size=16,max=11){const L=words(t,max);return `<text x="${x}" y="${y-(L.length-1)*size*.56+size*.34}" text-anchor="middle" font-family="Literata,Georgia,serif" font-weight="600" font-size="${size}" fill="${f}">${L.map((s,i)=>`<tspan x="${x}" dy="${i?size*1.12:0}">${esc(s)}</tspan>`).join('')}</text>`}
 const pop=(i,s)=>`<g class="pop" style="--i:${i}">${s}</g>`;
 const draw=(d,k,i,w=5)=>`<path class="draw" style="--i:${i}" pathLength="1" d="${d}" fill="none" stroke="${k}" stroke-width="${w}" stroke-linecap="round"/>`;
+/* hot: an outline that lights up when it is this part's turn. bead: a point of light that travels along a line. */
+const hot=(i,n,shape,k)=>`<g class="hot" style="--i:${i};--n:${n}" fill="none" stroke="${k}" stroke-width="5">${shape}</g>`;
+const bead=(d,k,i,n,cls='')=>`<path class="bead ${cls}" style="--i:${i};--n:${n}" pathLength="1" d="${d}" fill="none" stroke="${k}" stroke-width="13" stroke-linecap="round"/>`;
 const DIAGRAMS={
-  steps:(L,T)=>{const n=L.length,gap=n>3?84:104,y0=275-(n-1)*gap/2;return L.map((t,i)=>{const x=200+(i%2?46:-46),y=y0+i*gap;return(i?draw(`M${400-x+(i%2?58:-58)},${y-gap+12} C${400-x+(i%2?92:-92)},${y-gap/2} ${x},${y-gap/2-8} ${x},${y-32}`,T[6],i):'')+pop(i,e(x,y,68,31,T[5])+label(x,y,t,T[0]))}).join('')},
-  cycle:(L,T)=>{const n=L.length,R=104;return `<circle class="draw" style="--i:0" pathLength="1" cx="200" cy="268" r="${R}" fill="none" stroke="${T[6]}" stroke-width="5"/>`+L.map((t,i)=>{const a=i/n*Math.PI*2-Math.PI/2,x=200+Math.cos(a)*R,y=268+Math.sin(a)*R;return pop(i,c(x.toFixed(1),y.toFixed(1),43,T[5])+label(x.toFixed(1),y,t,T[0],14.5,10))}).join('')+L.map((t,i)=>{const a=(i+.5)/n*360-90;return`<g transform="rotate(${a} 200 268)">${p(`M${200+R-11},262 H${200+R+11} L${200+R},280Z`,T[6])}</g>`}).join('')},
-  compare:(L,T,tip)=>{const s=tip==='left'?[1.18,.84]:tip==='right'?[.84,1.18]:[1,1];return[0,1].map(i=>{const x=i?290:110,h=150*s[i],w=68*Math.sqrt(s[i]);return pop(i,`<rect x="${x-w}" y="${360-h*1.3}" width="${w*2}" height="${h*1.3}" rx="14" fill="${s[i]>1?T[6]:T[5]}"/>`+label(x,360-h*.65,L[i]||'',s[i]>1?T[5]:T[0],17,10))}).join('')+draw('M36,372 H364',T[5],2,6)},
+  steps:(L,T)=>{const n=L.length,gap=n>3?84:104,y0=275-(n-1)*gap/2;return L.map((t,i)=>{const x=200+(i%2?46:-46),y=y0+i*gap;const d=`M${400-x+(i%2?58:-58)},${y-gap+12} C${400-x+(i%2?92:-92)},${y-gap/2} ${x},${y-gap/2-8} ${x},${y-32}`;return(i?draw(d,T[6],i)+bead(d,T[6],i-1,n):'')+pop(i,e(x,y,68,31,T[5])+hot(i,n,`<ellipse cx="${x}" cy="${y}" rx="68" ry="31"/>`,T[6])+label(x,y,t,T[0]))}).join('')},
+  cycle:(L,T)=>{const n=L.length,R=104;return `<circle class="draw" style="--i:0" pathLength="1" cx="200" cy="268" r="${R}" fill="none" stroke="${T[6]}" stroke-width="5"/>`+bead(`M200,${268-R} A${R},${R} 0 1 1 199.9,${268-R}`,T[6],0,n,'loop')+L.map((t,i)=>{const a=i/n*Math.PI*2-Math.PI/2,x=200+Math.cos(a)*R,y=268+Math.sin(a)*R;return pop(i,c(x.toFixed(1),y.toFixed(1),43,T[5])+hot(i,n,`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="43"/>`,T[6])+label(x.toFixed(1),y,t,T[0],14.5,10))}).join('')+L.map((t,i)=>{const a=(i+.5)/n*360-90;return`<g transform="rotate(${a} 200 268)">${p(`M${200+R-11},262 H${200+R+11} L${200+R},280Z`,T[6])}</g>`}).join('')},
+  compare:(L,T,tip)=>{const s=tip==='left'?[1.18,.84]:tip==='right'?[.84,1.18]:[1,1];return[0,1].map(i=>{const x=i?290:110,h=150*s[i],w=68*Math.sqrt(s[i]); return `<g class="bar" style="--i:${i}">`+(`<rect x="${x-w}" y="${360-h*1.3}" width="${w*2}" height="${h*1.3}" rx="14" fill="${s[i]>1?T[6]:T[5]}"/>`+label(x,360-h*.65,L[i]||'',s[i]>1?T[5]:T[0],17,10))+'</g>'}).join('')+draw('M36,372 H364',T[5],2,6)},
   balance:(L,T,tip)=>{const a=tip==='left'?-9:tip==='right'?9:0;return p('M200,190 L176,400 H224Z',T[5])+`<g class="weigh" style="--a:${a}deg;transform:rotate(${a}deg);transform-origin:200px 190px">${l('M84,190 H316',T[5],9)}${[84,316].map((x,i)=>l(`M${x},190 V236`,T[5],3)+c(x,280,50,(a<0&&!i)||(a>0&&i)?T[6]:T[5])+`<g transform="rotate(${-a} ${x} 280)">${label(x,280,L[i]||'',(a<0&&!i)||(a>0&&i)?T[5]:T[0],15,10)}</g>`).join('')}</g>`+c(200,190,10,T[6])},
-  layers:(L,T)=>{const n=L.length,h=Math.min(74,250/n);return L.map((t,i)=>{const w=150+i*(150/n),y=150+i*h;return pop(n-1-i,`<path d="M${200-w/2},${y} H${200+w/2} L${200+w/2+75/n},${y+h-7} H${200-w/2-75/n}Z" fill="${i?T[5]:T[6]}"/>`+label(200,y+h/2-3,t,i?T[0]:T[5],16,22))}).join('')},
-  rise:(L,T,tip)=>{const up=tip!=='left';return draw('M66,140 V384 H346',T[5],0,6)+draw(up?'M76,372 C170,366 230,330 330,164':'M76,164 C150,190 200,350 330,368',T[6],1,9)+pop(1,label(112,up?336:204,L[0]||'',T[5],16,12))+pop(2,label(288,up?140:330,L[1]||'',T[5],16,12))},
-  parts:(L,T)=>{const m=L[0]||'',O=L.slice(1);return O.map((t,i)=>{const a=i/O.length*Math.PI*2-Math.PI/2+(O.length===2?Math.PI/2:0),x=200+Math.cos(a)*108,y=270+Math.sin(a)*126;return draw(`M200,270 L${x.toFixed(1)},${y.toFixed(1)}`,T[6],i,4)+pop(i+1,c(x.toFixed(1),y.toFixed(1),40,T[5])+label(x.toFixed(1),y,t,T[0],14,10))}).join('')+pop(0,c(200,270,52,T[6])+label(200,270,m,T[5],16,10))}
+  layers:(L,T)=>{const n=L.length,h=Math.min(74,250/n);return L.map((t,i)=>{const w=150+i*(150/n),y=150+i*h;const d=`M${200-w/2},${y} H${200+w/2} L${200+w/2+75/n},${y+h-7} H${200-w/2-75/n}Z`;return pop(n-1-i,p(d,i?T[5]:T[6])+hot(i,n,`<path d="${d}"/>`,i?T[6]:T[0])+label(200,y+h/2-3,t,i?T[0]:T[5],16,22))}).join('')},
+  rise:(L,T,tip)=>{const up=tip!=='left';return draw('M66,140 V384 H346',T[5],0,6)+draw(up?'M76,372 C170,366 230,330 330,164':'M76,164 C150,190 200,350 330,368',T[6],1,9)+bead(up?'M76,372 C170,366 230,330 330,164':'M76,164 C150,190 200,350 330,368',T[0],0,2,'slow')+pop(1,label(112,up?336:204,L[0]||'',T[5],16,12))+pop(2,label(288,up?140:330,L[1]||'',T[5],16,12))},
+  parts:(L,T)=>{const m=L[0]||'',O=L.slice(1);return O.map((t,i)=>{const a=i/O.length*Math.PI*2-Math.PI/2+(O.length===2?Math.PI/2:0),x=200+Math.cos(a)*108,y=270+Math.sin(a)*126;return draw(`M200,270 L${x.toFixed(1)},${y.toFixed(1)}`,T[6],i,4)+pop(i+1,c(x.toFixed(1),y.toFixed(1),40,T[5])+hot(i,O.length,`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="40"/>`,T[6])+label(x.toFixed(1),y,t,T[0],14,10))}).join('')+pop(0,c(200,270,52,T[6])+label(200,270,m,T[5],16,10))}
 };
 const NEED={steps:[2,4],cycle:[3,5],compare:[2,2],balance:[2,2],layers:[2,4],rise:[2,2],parts:[3,6]};
 
 /* ---------- putting a scene together ---------- */
 const X={'far-left':68,left:122,center:200,right:278,'far-right':332};
 const svg=(cls,body,st='')=>`<svg class="pl-l ${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="${st}">${body}</svg>`;
+/* One change that plays again and again: before, the change, after. The picture without motion shows the drawing before it. */
+let uid=0;
+function act(name,body,o){
+  if(name==='break'){const n='bk'+(++uid),z=[[-160,4],[-70,-9],[-48,8],[-26,-7],[20,5]].map(([y,x])=>`${x},${y}`);
+    return[-1,1].map(q=>`<clipPath id="${n+(q>0?'r':'l')}"><path d="M${q*160},-160 L${z.join(' L')} L${q*160},20Z"/></clipPath><g class="act a-break" style="--q:${q}"><g clip-path="url(#${n+(q>0?'r':'l')})">${body}</g></g>`).join('')}
+  return`<g class="act a-${name==='fall'&&o.air?'drop':name}" style="--out:${o.out};--down:${(o.down||0).toFixed(0)}px">${body}</g>`}
+const acting=(q,body,o)=>ACTS.includes(q.act)&&q.act!=='give'&&q.act!=='shine'?act(q.act,body,o):body;
 function stage(s,T,R){
   const people=s.people||[],things=s.things||[];let far='',fore='',mid='',near='';const inside=INDOORS.has(s.place)||!PLACES[s.place];
   const n=people.length,big=n<2?1.72:n<3?1.52:1.34;
@@ -213,12 +224,16 @@ function stage(s,T,R){
     const hero=t.size==='large',on=table&&t!==table&&!air&&t.at===table.at,k=scale(t)*(n&&hero&&!air?.88:1)*(on?.7:1),glows=GLOWS.has(t.kind),lit=t.lit||['sun','moon','star','lightning','question','arrow','heart'].includes(t.kind);
     const x=X[t.at]||200,y=air?(hero?(inside?352:300):(inside?290:232))-(i%2?16:0):on?GROUND-2-46*scale(table)*(n&&table.size==='large'?.88:1):GROUND+(hero?-2:10);
     const body=lit&&!glows?f(T[6],T[5],T[2]):f(T[5],T[2],T[6]);
-    const g=(lit?`<circle class="halo" cx="${x}" cy="${y-50*k}" r="${62*k}" fill="url(#hl)"/>`:'')+at(x,y,k,body,'m-'+(t.motion||'still'));
+    const shine=t.act==='shine'&&!lit,halo=`<circle class="halo" cx="${x}" cy="${y-50*k}" r="${62*k}" fill="url(#hl)"/>`;
+    const g=(lit?halo:shine?`<g class="act a-shine">${halo}</g>`:'')+at(x,y,k,acting(t,body+(shine?`<g class="act a-shine">${glows?body:f(T[6],T[5],T[2])}</g>`:''),{air,out:x<200?-1:1,down:(GROUND-y)/k}),'m-'+(t.motion||'still'));
     if(air){if(SKY.has(t.kind)&&!inside)far+=g;else fore+=g}else if(hero||(on&&table.size==='large'))mid+=g;else near+=g});
   people.forEach((q,i)=>{const x=X[q.at]||200,C={a:q.lit?T[6]:T[5],b:q.lit?T[5]:T[2],k:q.lit?T[0]:T[6],m:T[4]};
-    if(q.who==='crowd'){mid+=at(x,GROUND+4,.86,crowd(C,R),'grow');return}
-    const k=big*(q.who==='child'?.66:1),face=q.faces==='left'?-1:1;
-    near+=at(x,GROUND+10+(i%2?7:0),k,person(q.who,q.pose,C,q.holds),'grow',face)});
+    const come=q.act==='enter'?'come':'grow';
+    if(q.who==='crowd'){mid+=at(x,GROUND+4,.86,acting(q,crowd(C,R),{out:x<200?-1:1}),come);return}
+    const k=big*(q.who==='child'?.66:1),face=q.faces==='left'?-1:1,to=people.find(o=>o!==q);
+    const gift=q.act==='give'&&THINGS[q.holds]?((to?Math.abs((X[to.at]||200)-x):110)/k-44).toFixed(0):0;
+    const body=person(q.who,q.pose,C,q.holds,gift),lit=q.act==='shine'&&!q.lit?`<g class="act a-shine">${person(q.who,q.pose,{a:T[6],b:T[5],k:T[0],m:T[4]},q.holds)}</g>`:'';
+    near+=at(x,GROUND+10+(i%2?7:0),k,acting(q,body+lit,{out:(x<200?-1:1)*face}),come,face)});
   return{far,fore,mid,near}}
 function frame(T,R){/* the front sheet: an uneven opening cut in dark paper */
   const j=q=>(R()-.5)*q;return `<path fill-rule="evenodd" fill="${T[5]}" d="M-60,-60 H460 V640 H-60Z M${16+j(6)},${70+j(10)} C${22+j(8)},${20+j(8)} ${90+j(20)},${14+j(6)} ${200+j(20)},${16+j(6)} C${310+j(20)},${12+j(6)} ${380+j(6)},${24+j(8)} ${385+j(5)},${80+j(10)} C${391},${190+j(20)} ${380+j(6)},${330+j(20)} ${387+j(5)},${640} H${13+j(5)} C${19+j(5)},${360+j(20)} ${9+j(5)},${200+j(20)} ${16},${70}Z"/>`}
@@ -232,5 +247,54 @@ function draws(s,seed){const T=LIGHTS[s.light]||LIGHTS.day,R=rng(seed),L=(s.labe
   return{T,sx:sx/4,sy:sy/5.6,html:svg('l0',disc)+svg('l1',b)+(it.far?stageLayer('2 fly',it.far):'')+svg('l2',m)+(idea?svg('l3',g):'')+(it.fore?stageLayer('3 fly',it.fore):'')+(it.mid?stageLayer('3 up',it.mid):'')+(idea?'':svg('l3',g))+(it.near?stageLayer('4 up',it.near):'')+(dia?svg('l4',dia):'')+svg('l5',frame(T,R))}}
 function render(s,seed='x'){const d=draws(s,seed),el=document.createElement('div');el.className='pl-art';el.style.setProperty('--front',d.T[5]);el.style.setProperty('--glow',d.T[0]);el.style.setProperty('--lit',d.T[6]);el.style.setProperty('--shade',d.T[5]);
   el.style.background=`radial-gradient(circle at ${d.sx}% ${d.sy}%,${d.T[0]} 0,${d.T[0]} 9%,${d.T[1]} 62%,${d.T[2]} 100%)`;el.innerHTML=d.html;return el}
-window.StoryArt={render,LIGHTS,places:Object.keys(PLACES),things:Object.keys(THINGS),people:[...Object.keys(OUTFIT),'crowd'],poses:['stand','walk','point','raise','offer','think','bow','kneel','sit','strike'],diagrams:Object.keys(NEED),spots:Object.keys(X)};
+
+/* ---------- the picture line ----------
+   "p12 dusk court: king left raise crown; noble right bow leave; moon" is a scene, and so is "p14 sea steps: Heat > Vapour > Flame".
+   Words may come in any order and unknown ones are skipped, so a small, cheap model can write it with very few tokens.
+   Whatever the line leaves out (where to stand, which way to look, what glows) is filled in here. */
+const PEOPLE=[...Object.keys(OUTFIT),'crowd'],POSES=['stand','walk','point','raise','offer','think','bow','kneel','sit','strike'];
+const ACTS=['grow','shrink','fall','rise','enter','leave','break','fade','shine','shake','give','turn'];
+const MOTIONS=['float','sway','spin','pulse'];
+const ALIAS={merchant:'trader',knight:'soldier',warrior:'soldier',guard:'soldier',general:'soldier',emperor:'king',ruler:'king',prince:'noble',minister:'noble',courtier:'noble',master:'noble',boy:'child',girl:'child',teacher:'scholar',monk:'elder',priest:'elder',servant:'man',friend:'man',rival:'man',artist:'man',enemy:'stranger',thief:'stranger',spy:'stranger',people:'crowd',men:'crowd',coin:'coins',gold:'coins',money:'coins',scale:'scales',palace:'court',ocean:'sea',beach:'shore',cave:'underground',lightbulb:'bulb',medal:'star',trophy:'cup',mountain:'mountains',hill:'hills',broken:'break',crack:'break',shatter:'break',glow:'shine',collapse:'fall',drop:'fall',vanish:'fade',disappear:'fade',exit:'leave',arrive:'enter',big:'large',little:'small',tiny:'small',huge:'large',middle:'center',centre:'center',sky:'air',above:'air'};
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const known=w=>own(THINGS,w)||own(PLACES,w)||own(LIGHTS,w)||own(X,w)||own(NEED,w)||PEOPLE.includes(w)||POSES.includes(w)||ACTS.includes(w)||MOTIONS.includes(w)||['small','medium','large','air','ground','lit'].includes(w);
+function word(w){w=w.toLowerCase().replace(/^[^a-z]+|[^a-z]+$/g,'');for(const x of [w,w.replace(/s$/,''),w.replace(/es$/,''),w.replace(/ing$|ed$/,''),w.replace(/ing$|ed$/,'e')]){if(known(x))return x;if(own(ALIAS,x))return ALIAS[x]}return ''}
+function read(line){
+  const s={page:0,light:'day',place:'idea',people:[],things:[],diagram:'none',labels:[],tip:'level'};
+  line=String(line||'').slice(0,600);const cut=line.indexOf(':'),head=cut<0?line:line.slice(0,cut),rest=cut<0?'':line.slice(cut+1);
+  s.page=Number((head.match(/\d+/)||[0])[0]);let light=false;
+  for(const w of head.split(/[\s,/]+/).map(word)){if(!w)continue;if(!light&&own(LIGHTS,w)){s.light=w;light=true;if(own(PLACES,w)&&s.place==='idea')s.place=w}else if(own(NEED,w))s.diagram=w;else if(own(PLACES,w))s.place=w;else if(w==='left'||w==='right')s.tip=w}
+  if(/>|→/.test(rest)||s.diagram!=='none'){
+    if(s.diagram==='none')s.diagram='steps';s.place='idea';s.labels=rest.split(/>|→|;|\||\bvs\.?\b/i).map(x=>x.replace(/\s+/g,' ').trim().replace(/[.,]$/,'')).filter(Boolean).slice(0,6);return s}
+  let last=null;
+  for(const part of rest.split(/[;,]|\band\b/i)){const W=part.split(/\s+/).map(word).filter(Boolean),who=W.find(w=>PEOPLE.includes(w)),kinds=W.filter(w=>own(THINGS,w)),with_=/^\s*(hold|with|carr)/i.test(part);let it;
+    if(who){it={who,pose:'',at:'',faces:'',holds:kinds[0]||'',lit:false,act:''};s.people.push(it)}
+    else if(kinds.length&&with_&&last&&last.who){it=last;it.holds=kinds[0]}
+    else if(kinds.length){it={kind:kinds[0],at:'',level:'',size:'',lit:false,motion:'',act:''};s.things.push(it)}
+    else it=last;
+    if(!it)continue;last=it;
+    for(const w of W){if(own(X,w))it.at=w;else if(w==='lit')it.lit=true;else if(ACTS.includes(w))it.act=w;else if(it.who&&POSES.includes(w))it.pose=w;else if(!it.who){if(MOTIONS.includes(w))it.motion=w;else if(['small','medium','large'].includes(w))it.size=w;else if(w==='air'||w==='ground')it.level=w}}}
+  return arrange(s)}
+/* Give everyone a place of their own, let people look at each other, and pick what to light. */
+function arrange(s){
+  s.people=s.people.slice(0,3);s.things=s.things.slice(0,3);const P=s.people,G=s.things.filter(t=>!(t.level==='air'||AIR.has(t.kind)&&t.level!=='ground')),desk=G.find(t=>t.kind==='table'),used=new Set();
+  const seat=(q,order)=>{if(!q.at||used.has(q.at))q.at=order.find(a=>!used.has(a))||'center';used.add(q.at)};
+  const order=P.length===1?(G.length?['left','right','center']:['center','left','right']):['left','right','center'];
+  P.filter(q=>q.at).forEach(q=>seat(q,order));P.filter(q=>!q.at).forEach(q=>seat(q,order));
+  if(desk){desk.at=desk.at||'center';G.forEach(t=>{if(t!==desk)t.at=t.at||desk.at})}else G.forEach(t=>seat(t,['center','right','left','far-right','far-left']));
+  const free=['right','left','center'];s.things.forEach(t=>{if(!G.includes(t)&&!t.at){t.at=!P.length&&s.things.length===1?'center':free.shift()}
+    t.level=t.level||(G.includes(t)?'ground':'air');t.size=t.size||(!P.length&&s.things.length===1?'large':'medium');t.motion=t.motion||(t.level==='air'&&!t.act?'float':'still')});
+  for(const q of P){const other=P.find(o=>o!==q),x=X[q.at],to=other?X[other.at]:200;q.faces=q.faces||(to<x||(to===x&&x>200)?'left':'right');
+    if(q.act==='leave')q.faces=x<200?'left':'right';if(!q.pose)q.pose=q.act==='leave'||q.act==='enter'?'walk':q.act==='give'?'offer':q.holds?'offer':'stand'}
+  const all=[...s.things,...P];if(!all.some(q=>q.lit||q.act==='shine')&&s.things[0]&&!GLOWS.has(s.things[0].kind))s.things[0].lit=true;let one=false;for(const q of all){if(q.lit&&one)q.lit=false;one=one||q.lit}
+  return s}
+/* The words read() understands, written once for a prompt. */
+const VOCAB=`light: ${Object.keys(LIGHTS).join(' ')}
+place: ${Object.keys(PLACES).join(' ')}
+person: ${PEOPLE.join(' ')}
+pose: ${POSES.join(' ')}
+thing: ${Object.keys(THINGS).join(' ')}
+where: ${Object.keys(X).join(' ')}
+change: ${ACTS.join(' ')}`;
+window.StoryArt={render,read,vocab:VOCAB,LIGHTS,places:Object.keys(PLACES),things:Object.keys(THINGS),people:PEOPLE,poses:POSES,acts:ACTS,diagrams:Object.keys(NEED),spots:Object.keys(X)};
 }
