@@ -10,8 +10,8 @@
   "standalone"
  ],
  "orientation": "any",
- "background_color": "#111214",
- "theme_color": "#111111",
+ "background_color": "#ffffff",
+ "theme_color": "#ffffff",
  "icons": [
   {
    "src": "icon-192.png",
