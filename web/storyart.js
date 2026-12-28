@@ -156,7 +156,7 @@ function person(who,pose,C,holds,gift=0,change=''){
   const upper=`<g transform="translate(0 ${drop}) rotate(${lean} 0 -46)"><g class="${pose==='bow'?'dip':'bob'}" style="transform-origin:0 -46px">${back}${up}<g class="arm arm-${pose}" style="transform-origin:10px -73px">${gift?`<g class="act a-give" style="--gx:${gift}px">${held}</g>`:held}${front}</g></g></g>`;
   return pose==='walk'?`<g class="hop">${low+upper}</g>`:low+upper;
 }
-function inHand(T,holds,change,a,b,k){const body=GLOWS.has(holds)?T(a,b,k):T(k,a,b);if(change==='shine')return`<g class="act a-shine">${c(0,-50,95,'url(#hl)')}</g>`+body;return change?act(change,body,{out:1,air:true,down:230}):body}
+function inHand(T,holds,change,a,b,k){const body=GLOWS.has(holds)?T(a,b,k):T(k,a,b);if(change==='shine')return`<g class="act a-shine">${c(0,-50,66,'url(#hl)')}</g>`+body;return change?act(change,body,{out:1,air:true,down:230}):body}
 function crowd(C,R){let s='';for(let i=0;i<9;i++){const x=-74+i*18.5+R()*6,h=.72+R()*.2;s+=`<g transform="translate(${x} ${i%2?-3:2}) scale(${h})">${c(0,-88,10,i%3?C.a:C.m)}${p('M-17,0 V-58 Q-16,-78 0,-78 Q16,-78 17,-58 V0Z',i%3?C.a:C.m)}</g>`}return s}
 
 /* ---------- places: back paper, middle paper, ground paper ---------- */
