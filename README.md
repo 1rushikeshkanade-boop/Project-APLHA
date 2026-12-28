@@ -37,7 +37,7 @@ A few parts need the Android app, and the page hides or explains them when a fun
 | `PLNative.setReminders(json)` | Replaces all daily reminders. `{"items":[{"id","time":"09:00","title","text"}],"doneDay":"2026-12-29"}`. On `doneDay` the goal is reached, so nothing more is shown that day |
 | `PLNative.reminderState()` | `"on"`, `"off"` or `"ask"` |
 | `PLNative.askReminders()` | Asks for the notification permission, or opens its settings |
-| `PLNative.usageDays(n)` | Time per app: `{"access":true,"days":[{"day","apps":[{"id","name","min"}]}]}`, with `"social":true` when only social apps are listed |
+| `PLNative.usageDays(n)` | Time per app: `{"access":true,"days":[{"day","apps":[{"id","name","min"}]}]}` |
 | `PLNative.askUsage()` | Opens the usage access setting |
 
 The app calls `plOpenToday()` when a reminder is tapped and `plRemindersChanged()` when the user returns to it.

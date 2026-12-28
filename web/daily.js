@@ -68,7 +68,7 @@ function keepReading(){if(unsaved<1)return;const s=unsaved;unsaved=0;change(toda
 /* What the phone knows about other apps. Only the Android app can tell, after the user allows usage access. */
 let phoneSeen=null;
 function phone(fresh){if(!can('usageDays'))return null;if(!fresh&&phoneSeen&&Date.now()-phoneSeen.at<60000)return phoneSeen;
-  try{const r=JSON.parse(NAT.usageDays(7));phoneSeen={at:Date.now(),access:!!r.access,social:!!r.social,days:new Map((r.days||[]).map(d=>[d.day,(d.apps||[]).filter(a=>a&&a.min>=1)]))}}catch(e){console.warn(e);phoneSeen=null}return phoneSeen}
+  try{const r=JSON.parse(NAT.usageDays(7));phoneSeen={at:Date.now(),access:!!r.access,days:new Map((r.days||[]).map(d=>[d.day,(d.apps||[]).filter(a=>a&&a.min>=1)]))}}catch(e){console.warn(e);phoneSeen=null}return phoneSeen}
 function phoneTotals(ph,K){const m=new Map();for(const k of K)for(const a of ph.days.get(k)||[]){const x=m.get(a.id)||{name:a.name,min:0};x.min+=a.min;m.set(a.id,x)}return [...m.values()].sort((a,b)=>b.min-a.min)}
 
 /* ---------- pieces ---------- */
@@ -111,7 +111,7 @@ function bodyHTML(k){const L=FIELDS.map(([f,n,u])=>{const H=history(f).filter(p=
     <div class="acts">${btn('body',L.length?'Update or see photos':'Log your body',{cls:'btn ghost'})}</div></section>`}
 function phoneHTML(K,n){const ph=phone();if(!ph)return `<p class="note">${NAT?'Phone app times need a newer version of the Paperlight app.':'Phone app times show in the Paperlight app for Android.'}</p>`;
   if(!ph.access)return `<p class="note">Allow usage access to see how long you use each app. The times stay on this phone.</p>${can('askUsage')?`<div class="acts">${btn('usage','Allow usage access',{cls:'btn ghost'})}</div>`:''}`;
-  const L=phoneTotals(ph,K);return L.length?`<p class="note">${span(L.reduce((a,x)=>a+x.min,0))} ${ph.social?'in social apps':'on your phone'} in total.</p>${bars(L.slice(0,n))}`:`<p class="note">${ph.social?'No social apps used.':'No app use recorded.'}</p>`}
+  const L=phoneTotals(ph,K);return L.length?`<p class="note">${span(L.reduce((a,x)=>a+x.min,0))} on your phone in total.</p>${bars(L.slice(0,n))}`:'<p class="note">No app use recorded.</p>'}
 function timeHTML(k){const L=totals([k]),t=k===today()&&C.timer;
   return `<section class="dy-card" aria-label="Time"><div class="hd"><h2>Where time goes</h2>${btn('time','Details',{cls:'cv-link'})}</div>
     ${t?`<div class="dy-run"><span>${esc(t.a)}<b id="dyRun">${span(running())}</b></span>${btn('stop','Stop')}</div>`:k===today()?`<p class="note">Tap what you are doing now to time it.</p><div class="chips">${C.acts.map(a=>btn('start',esc(a),{v:a,cls:'chip',aria:'Start timing '+a})).join('')}</div>`:''}
@@ -142,7 +142,7 @@ const SHEETS={
     `${step('dyGoal','Daily goal in ml',C.goal,250,'numeric')}${step('dyGlass','Your glass in ml',C.glass,50,'numeric')}
     <div class="sw"><span>Remind me to drink<small>${can('setReminders')?'Reminders stop for the day when you reach your goal':'Reminders need the Paperlight app for Android'}</small></span><button class="tg" role="switch" data-dy="rem" aria-checked="${r.on}" aria-label="Remind me to drink"${can('setReminders')?'':' disabled'}></button></div>
     ${r.on&&st!=='on'?`<div class="cv-err" role="alert">Paperlight is not allowed to send notifications, so reminders cannot appear.<div class="acts">${btn('remask','Allow notifications')}</div></div>`:''}
-    ${r.on?`<div class="dy-pick"><label>From<select class="sel" data-rem="from">${opt(r.from,times.map(t=>[t,t]))}</select></label><label>Until<select class="sel" data-rem="to">${opt(r.to,times.map(t=>[t,t]))}</select></label><label>Every<select class="sel" data-rem="every">${opt(r.every,[[30,'30 min'],[60,'1 hour'],[90,'1½ hours'],[120,'2 hours'],[180,'3 hours'],[240,'4 hours']])}</select></label></div><p class="hint">${T.length} reminder${T.length===1?'':'s'} a day: ${T.join(', ')}. Android may show one a few minutes late to save battery.</p>`:''}
+    ${r.on?`<div class="dy-pick"><label>From<select class="sel" data-rem="from">${opt(r.from,times.map(t=>[t,t]))}</select></label><label>Until<select class="sel" data-rem="to">${opt(r.to,times.map(t=>[t,t]))}</select></label><label>Every<select class="sel" data-rem="every">${opt(r.every,[[30,'30 min'],[60,'1 hour'],[90,'1½ hours'],[120,'2 hours'],[180,'3 hours'],[240,'4 hours']])}</select></label></div><p class="hint">${T.length} reminder${T.length===1?'':'s'} a day: ${T.join(', ')}. To save battery, Android can show one up to an hour late.</p>`:''}
     <div class="acts">${btn('savewater','Save',{cls:'btn cv-go'})}</div>
     ${day(cur()).water.length?`<div class="lab">${esc(nice(cur()))}</div>${day(cur()).water.map((w,i)=>`<div class="ak-l"><span>${litres(w.ml)}<small>${w.t?new Date(w.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Added later'}</small></span>${btn('deldrink',X,{cls:'',v:i,aria:'Delete '+litres(w.ml)})}</div>`).join('')}`:''}`},
   gym(){const have=C.exercises,q=new Set(have.map(x=>x.toLowerCase()));
