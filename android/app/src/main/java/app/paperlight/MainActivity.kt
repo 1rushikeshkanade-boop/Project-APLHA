@@ -1,0 +1,268 @@
+package app.paperlight
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.OpenableColumns
+import android.view.View
+import android.view.WindowManager
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.IntentCompat
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.webkit.WebViewAssetLoader
+import org.json.JSONObject
+import java.io.IOException
+
+/** Shows the Paperlight page (web/) across the whole screen, including the area around the camera. */
+class MainActivity : ComponentActivity() {
+    private lateinit var root: FrameLayout
+    private lateinit var web: WebView
+    private lateinit var bars: WindowInsetsControllerCompat
+    private var safeArea = Insets.NONE
+    private var pageReady = false
+
+    /** PDFs handed over by other apps, by the number used in their page address. */
+    private val incoming = mutableMapOf<Int, Uri>()
+    private val waiting = ArrayDeque<Int>()
+
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private val pickFiles = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val data = result.data.takeIf { result.resultCode == Activity.RESULT_OK }
+        val clip = data?.clipData
+        val uris = if (clip != null) List(clip.itemCount) { clip.getItemAt(it).uri } else listOfNotNull(data?.data)
+        fileCallback?.onReceiveValue(uris.toTypedArray())
+        fileCallback = null
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
+        bars = WindowCompat.getInsetsController(window, window.decorView)
+        bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+
+        root = FrameLayout(this)
+        setContentView(root)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            safeArea = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            root.setPadding(0, 0, 0, insets.getInsets(WindowInsetsCompat.Type.ime()).bottom)
+            sendSafeArea()
+            WindowInsetsCompat.CONSUMED
+        }
+        openPage()
+
+        onBackPressedDispatcher.addCallback(this) {
+            web.evaluateJavascript("!!(window.plBack && window.plBack())") { handled ->
+                if (handled != "true") moveTaskToBack(true)
+            }
+        }
+        if (savedInstanceState == null) receive(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        receive(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        web.onResume()
+        // The user may be back from switching the limits permission on or off.
+        if (pageReady) web.evaluateJavascript("window.plLimitsChanged && window.plLimitsChanged()", null)
+    }
+
+    override fun onPause() {
+        web.onPause()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        root.removeAllViews()
+        web.destroy()
+        super.onDestroy()
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun openPage() {
+        pageReady = false
+        val assets = WebViewAssetLoader.Builder()
+            .setDomain(HOST)
+            .addPathHandler("/incoming/", ::openIncoming)
+            .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+        web = WebView(this).apply {
+            setBackgroundColor(Color.TRANSPARENT)
+            overScrollMode = View.OVER_SCROLL_NEVER
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            addJavascriptInterface(PageBridge(this@MainActivity), "PLNative")
+            addLimits(this@MainActivity)
+            webViewClient = PageClient(assets)
+            webChromeClient = FileChooser()
+        }
+        root.addView(web, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+        web.loadUrl("https://$HOST/index.html")
+    }
+
+    private inner class PageClient(private val assets: WebViewAssetLoader) : WebViewClient() {
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+            assets.shouldInterceptRequest(request.url)
+
+        // Only the bundled page may run in here, because it can reach the phone through PLNative.
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            if (request.url.host == HOST) return false
+            if (request.url.scheme == "https") {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, request.url))
+                } catch (e: ActivityNotFoundException) {
+                    // No browser on this phone; stay where we are.
+                }
+            }
+            return true
+        }
+
+        override fun onPageCommitVisible(view: WebView, url: String) = sendSafeArea()
+
+        override fun onPageFinished(view: WebView, url: String) {
+            pageReady = true
+            sendSafeArea()
+            while (waiting.isNotEmpty()) addToLibrary(waiting.removeFirst())
+        }
+
+        // A very large PDF can exhaust the page's process. Start it again instead of crashing the app.
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            root.removeView(view)
+            view.destroy()
+            openPage()
+            return true
+        }
+    }
+
+    private inner class FileChooser : WebChromeClient() {
+        override fun onShowFileChooser(
+            view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams
+        ): Boolean {
+            fileCallback?.onReceiveValue(null)
+            fileCallback = callback
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(params.acceptTypes.singleOrNull { "/" in it } ?: "application/pdf")
+                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
+            return try {
+                pickFiles.launch(intent)
+                true
+            } catch (e: ActivityNotFoundException) {
+                fileCallback = null
+                false
+            }
+        }
+    }
+
+    /** Tells the page, in CSS pixels, how much the camera and the system bars cover. */
+    private fun sendSafeArea() {
+        val density = resources.displayMetrics.density
+        web.evaluateJavascript(
+            "(s=>{s.setProperty('--nst','${safeArea.top / density}px');" +
+                "s.setProperty('--nsb','${safeArea.bottom / density}px')})(document.documentElement.style)",
+            null
+        )
+    }
+
+    // ---- PDFs opened with or shared to Paperlight
+
+    private fun receive(intent: Intent) {
+        val uris = when (intent.action) {
+            Intent.ACTION_VIEW -> listOfNotNull(intent.data)
+            Intent.ACTION_SEND ->
+                listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
+            Intent.ACTION_SEND_MULTIPLE ->
+                IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+            else -> emptyList()
+        }
+        // Only other apps' shared content: a file:// address could point at Paperlight's own private files.
+        for (uri in uris.filter { it.scheme == "content" && it.authority?.startsWith(packageName) != true }) {
+            val number = incoming.size
+            synchronized(incoming) { incoming[number] = uri }
+            if (pageReady) addToLibrary(number) else waiting.addLast(number)
+        }
+    }
+
+    private fun addToLibrary(number: Int) {
+        val uri = incoming.getValue(number)
+        val name = try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        } catch (e: SecurityException) {
+            null
+        } ?: "Book.pdf"
+        web.evaluateJavascript(
+            "window.plIncoming && window.plIncoming('https://$HOST/incoming/$number', ${JSONObject.quote(name)})", null
+        )
+    }
+
+    private fun openIncoming(path: String): WebResourceResponse? {
+        val uri = synchronized(incoming) { incoming[path.toIntOrNull()] } ?: return null
+        return try {
+            WebResourceResponse("application/pdf", null, contentResolver.openInputStream(uri))
+        } catch (e: IOException) {
+            null
+        } catch (e: SecurityException) {
+            null
+        }
+    }
+
+    // ---- Called by the page through PageBridge
+
+    fun setBrightness(level: Float) {
+        window.attributes = window.attributes.apply { screenBrightness = level }
+    }
+
+    fun setBarsColor(color: String) {
+        val parsed = try { Color.parseColor(color) } catch (e: IllegalArgumentException) { return }
+        val light = Color.luminance(parsed) > 0.5f
+        root.setBackgroundColor(parsed)
+        bars.isAppearanceLightStatusBars = light
+        bars.isAppearanceLightNavigationBars = light
+    }
+
+    fun setKeepAwake(on: Boolean) {
+        if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
+    fun hideSystemBars(on: Boolean) {
+        if (on) bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
+    }
+
+    private companion object {
+        const val HOST = WebViewAssetLoader.DEFAULT_DOMAIN
+    }
+}

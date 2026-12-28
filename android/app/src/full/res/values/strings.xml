@@ -1,0 +1,4 @@
+<resources>
+    <string name="limits_service">Paperlight app limits</string>
+    <string name="limits_service_description">Counts the reels you scroll in Instagram, times the social apps you choose, and closes them when you reach the limits you set in Paperlight. It works only in those apps. Paperlight keeps the numbers on this phone and never saves what is on your screen.</string>
+</resources>

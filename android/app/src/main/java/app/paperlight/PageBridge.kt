@@ -1,0 +1,20 @@
+package app.paperlight
+
+import android.webkit.JavascriptInterface
+
+/** window.PLNative: what the Paperlight page can ask of the phone. Calls arrive on a background thread. */
+class PageBridge(private val activity: MainActivity) {
+    private val secrets = SecretStore(activity)
+
+    @JavascriptInterface fun brightness(level: Float) = activity.runOnUiThread { activity.setBrightness(level) }
+
+    @JavascriptInterface fun bars(color: String) = activity.runOnUiThread { activity.setBarsColor(color) }
+
+    @JavascriptInterface fun keepAwake(on: Boolean) = activity.runOnUiThread { activity.setKeepAwake(on) }
+
+    @JavascriptInterface fun immersive(on: Boolean) = activity.runOnUiThread { activity.hideSystemBars(on) }
+
+    @JavascriptInterface fun secretSet(name: String, value: String) = secrets.set(name, value)
+
+    @JavascriptInterface fun secretGet(name: String): String = secrets.get(name)
+}

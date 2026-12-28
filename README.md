@@ -5,6 +5,7 @@ A PDF reader for the phone that can turn a chapter into a short illustrated stor
 | Folder | What it holds |
 |---|---|
 | `web/` | The app's page. No build step: `index.html`, `reader.js`, `stories.js` (chapter stories), `storyart.js` (cut-paper drawings) |
+| `android/` | The Android app around the page, with app time limits and the reel counter. See its README |
 | `tests/` | Browser tests and the test plan |
 | `tools/` | Bundles Anthropic's official SDK into `web/anthropic.min.js` |
 

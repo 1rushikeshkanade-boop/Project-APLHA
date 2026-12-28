@@ -11,6 +11,7 @@ Run with `cd tests && npm install && npx playwright install chromium && npm test
 | Failures | Unclear message, half a story saved | Browser with mock AI | 11 kinds of failure, one automatic retry |
 | AI output | Script or unknown values from a book or the AI | Browser | Hostile story shown as plain text |
 | Player | Stuck or cut off on small screens | Browser | Tap, swipe, keys, Back, autoplay, 4 screen sizes |
+| Limits screen | Permission asked without consent, limits not saved | Browser with mock Android | Consent, declining, saving, undo; nothing outside the app |
 | Drawings | Broken picture, unreadable text | Browser | Every place, person, pose, thing, diagram; contrast of at least 7:1 |
 
 ## Not covered here
