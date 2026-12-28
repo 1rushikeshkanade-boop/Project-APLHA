@@ -44,18 +44,20 @@ function explain(e,noun){
     if(e instanceof A.InternalServerError)return 'Anthropic is busy right now. Try again in a few minutes.';
     if(e instanceof A.APIError)return `Anthropic could not make this ${noun}: `+text(e.error&&e.error.error&&e.error.error.message||e.message,200)}
   console.error(e);return `The ${noun} could not be made. Try again.`}
-/* Returns {raw, cost, model}. onText gets everything written so far. */
-async function ask({noun,system,schema,content,effort,signal,onText}){
+/* Returns {raw, cost, model}. With a schema raw is an object, without one it is plain text, which costs fewer tokens. onText gets everything written so far. */
+async function ask({noun,system,schema,content,effort,maxTokens=32000,signal,onText}){
   const m=model(),A=await loadSDK(),client=new A({apiKey:KEY.get(),dangerouslyAllowBrowser:true});
-  const params={model:m.id,max_tokens:32000,system,output_config:{effort,format:{type:'json_schema',schema}},messages:[{role:'user',content}]};
+  const params={model:m.id,max_tokens:maxTokens,system,output_config:schema?{effort,format:{type:'json_schema',schema}}:{effort},messages:[{role:'user',content}]};
   /* A wrongly declined request is retried on the model Anthropic recommends. Haiku has no such fallback. */
   if(m!==MODELS.haiku){params.betas=['server-side-fallback-2026-07-01'];params.fallbacks='default'}
-  let msg,cost=0;
-  for(let go=0;go<2;go++){const stream=client.beta.messages.stream(params,{signal});if(onText)stream.on('text',(d,all)=>onText(all));msg=await stream.finalMessage();
-    cost+=(msg.usage.input_tokens*m.in+msg.usage.output_tokens*m.out)/1e6;if(msg.stop_reason!=='schema_enforcement_failed')break}
+  /* One press is one paid request, so an unusable reply is reported and never asked for again by itself. */
+  const stream=client.beta.messages.stream(params,{signal});if(onText)stream.on('text',(d,all)=>onText(all));
+  const msg=await stream.finalMessage(),cost=(msg.usage.input_tokens*m.in+msg.usage.output_tokens*m.out)/1e6;
+  if(msg.stop_reason==='schema_enforcement_failed')throw new AIError(`The AI sent back an unreadable ${noun}. Try again.`);
   if(msg.stop_reason==='refusal')throw new AIError(`The AI declined to make this ${noun}. Try another model or fewer pages.`);
   if(msg.stop_reason!=='end_turn')throw new AIError(`The ${noun} was cut off before the end. Try again, or choose fewer pages.`);
   const blocks=msg.content.filter(b=>b.type==='text');
+  if(!schema){const raw=blocks.map(b=>b.text).join('').trim();if(!raw)throw new AIError(`The AI sent back an empty ${noun}. Try again.`);return{raw,cost,model:m.name}}
   try{return{raw:JSON.parse(blocks[blocks.length-1].text),cost,model:m.name}}catch(e){throw new AIError(`The AI sent back an unreadable ${noun}. Try again.`)}}
 
 /* ---------- a button that says something is ready while the person reads on ---------- */

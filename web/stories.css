@@ -54,6 +54,7 @@
 .playing .m-shake{animation:pl-shake .5s ease-in-out 5 both .6s}
 @keyframes pl-shake{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
 /* moving pictures for ideas */
+.pl-art .along{transform-box:view-box;transform-origin:0 0}
 .playing .travel{animation:pl-travel var(--t) linear infinite}
 @keyframes pl-travel{to{transform:translateX(var(--w))}}
 .playing .jig{animation:pl-jig var(--t) ease-in-out infinite alternate}
