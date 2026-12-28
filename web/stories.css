@@ -53,6 +53,19 @@
 @keyframes pl-drop{from{transform:translateY(-190px) rotate(-14deg);opacity:0}}
 .playing .m-shake{animation:pl-shake .5s ease-in-out 5 both .6s}
 @keyframes pl-shake{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+/* moving pictures for ideas */
+.playing .travel{animation:pl-travel var(--t) linear infinite}
+@keyframes pl-travel{to{transform:translateX(var(--w))}}
+.playing .jig{animation:pl-jig var(--t) ease-in-out infinite alternate}
+@keyframes pl-jig{to{transform:translate(var(--dx),var(--dy))}}
+.pl-art .orb{transform:rotate(var(--at))}
+.playing .orb{animation:pl-orb var(--t) linear infinite}.playing .orb.back{animation-name:pl-orbb}
+@keyframes pl-orb{to{transform:rotate(calc(var(--at) + 360deg))}}@keyframes pl-orbb{to{transform:rotate(calc(var(--at) - 360deg))}}
+.playing .net{animation:pl-net 2.4s ease-in infinite}
+@keyframes pl-net{0%,15%{transform:none}85%,100%{transform:translate(var(--nx),var(--ny))}}
+.playing .cross{animation:pl-cross var(--t) ease-in-out infinite}
+@keyframes pl-cross{0%{transform:none;opacity:0}8%{transform:none;opacity:1}40%{transform:translate(var(--gx),var(--gy))}70%,94%{transform:translate(var(--dx),var(--dy));opacity:1}100%{transform:translate(var(--dx),var(--dy));opacity:0}}
+.playing .pull{animation:pl-jig 1.8s ease-in infinite alternate}
 
 .pl-art .come,.pl-art .bar,.pl-art .act{transform-box:fill-box;transform-origin:50% 100%}
 /* people: breathing, a step, and an arm that moves from the shoulder */
@@ -86,13 +99,13 @@
 /* diagrams: each part lights up in turn while a point of light moves on to the next */
 .playing .bar{animation:pl-grow .8s cubic-bezier(.2,1.2,.4,1) both calc(var(--i)*.6s + .2s)}
 .hot,.bead{opacity:0}.bead{stroke-dasharray:.001 1.2}
-.playing .hot{animation:pl-hot calc(var(--n)*1.5s) linear infinite both calc(var(--n)*.4s + var(--i)*1.5s)}
+.playing .hot{animation:pl-hot calc(var(--n)*1.5s) linear infinite calc(var(--n)*.4s + var(--i)*1.5s)}
 @keyframes pl-hot{0%{opacity:0}5%,20%{opacity:1}28%,100%{opacity:0}}
-.playing .bead{animation:pl-bead calc(var(--n)*1.5s) linear infinite both calc(var(--n)*.4s + var(--i)*1.5s + .7s)}
+.playing .bead{animation:pl-bead calc(var(--n)*1.5s) linear infinite calc(var(--n)*.4s + var(--i)*1.5s + .7s)}
 @keyframes pl-bead{0%{opacity:1;stroke-dashoffset:0}16%{opacity:1;stroke-dashoffset:-1}17%,100%{opacity:0;stroke-dashoffset:-1}}
 .playing .bead.loop{animation:pl-loop calc(var(--n)*1.5s) linear infinite calc(var(--n)*.4s)}
 @keyframes pl-loop{from{opacity:1;stroke-dashoffset:0}to{opacity:1;stroke-dashoffset:-1}}
-.playing .bead.slow{animation:pl-climb 4s ease-in-out infinite both 1.3s}
+.playing .bead.slow{animation:pl-climb 4s ease-in-out infinite 1.3s}
 @keyframes pl-climb{0%{opacity:0;stroke-dashoffset:0}8%{opacity:1}70%,90%{opacity:1;stroke-dashoffset:-1}100%{opacity:0;stroke-dashoffset:-1}}
 
 /* ---------- story player: the text sits on the front sheet of paper ---------- */

@@ -1,6 +1,6 @@
 {
   "name": "paperlight-tests",
   "private": true,
-  "scripts": { "test": "node --test paperlight.test.cjs" },
+  "scripts": { "test": "node --test" },
   "devDependencies": { "playwright": "1.x" }
 }
