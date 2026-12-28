@@ -204,7 +204,7 @@ const NEED={steps:[2,4],cycle:[3,5],compare:[2,2],balance:[2,2],layers:[2,4],ris
 /* ---------- moving pictures for ideas: the AI names one and gives labels and amounts from 1 to 5, the motion is drawn here ---------- */
 const STILL=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* words on their own dark tag, kept inside the opening */
-function tag(x,y,t,T,lit){const L=words(t,14).slice(0,2),w=Math.max(...L.map(q=>q.length))*8.3+22,h=L.length*17+10;x=Math.min(388-w/2,Math.max(12+w/2,x));
+function tag(x,y,t,T,lit){const L=words(t,14).slice(0,2),w=Math.max(...L.map(q=>q.length))*8.3+22,h=L.length*17+10;x=Math.min(356-w/2,Math.max(44+w/2,x));
   return `<rect x="${(x-w/2).toFixed(1)}" y="${(y-h/2).toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="9" fill="${lit?T[6]:T[5]}"/>`+label(x.toFixed(1),y,L.join(' '),lit?T[5]:T[0],14.5,14)}
 /* A dot that travels through points, moved by the Web Animations API: SVG's own animateMotion stood still inside these composited layers. */
 const mover=(P,sec,ahead,R,f)=>`<circle class="along" cx="0" cy="0" r="${R}" fill="${f}" data-at="${P.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}" data-sec="${sec}" data-ahead="${ahead}" style="transform:translate(${P[0][0].toFixed(1)}px,${P[0][1].toFixed(1)}px)"/>`;
@@ -226,13 +226,15 @@ const MOVING={
     return l(d,T[5],20)+[0,1,2,3,4,5].map(i=>mover(Q,L.length*2,i*L.length/3,6,T[6])).join('')+P.map((q,i)=>pop(i,c(q[0],q[1],46,T[5])+label(q[0],q[1],L[i],T[0],14.5,10))).join('')},
   forces:(L,T,s)=>{const D=[[1,0],[-1,0],[0,-1],[0,1]],on=D.map((v,i)=>L[i+1]&&!/^[-–—]$/.test(L[i+1])?amount(s,i+1):0),nx=on[0]-on[1],ny=on[3]-on[2];
     const arrows=D.map(([x,y],i)=>{if(!on[i])return'';const n=18+on[i]*13,a=[200+x*48,270+y*48],b=[200+x*(48+n),270+y*(48+n)];return l(`M${a} L${b}`,T[5],19)+l(`M${a} L${b}`,T[6],12)+`<g transform="translate(${b}) rotate(${Math.atan2(y,x)*180/Math.PI})">${l('M-2,-15 L22,0 L-2,15Z',T[5],8)}${p('M-2,-15 L22,0 L-2,15Z',T[6])}</g>`+(x?tag(200+x*122,270+(x>0?-38:38),L[i+1],T):tag(200,270+y*(48+n+38),L[i+1],T))}).join('');
-    return `<g class="net" style="--nx:${nx*6}px;--ny:${ny*6}px">${arrows}${r(150,220,100,100,14,T[5])}${label(200,270,L[0],T[0],16,10)}</g>`},
+    return `<g class="net" style="--nx:${nx*4}px;--ny:${ny*4}px">${arrows}${r(150,220,100,100,14,T[5])}${label(200,270,L[0],T[0],16,10)}</g>`},
   doubling:(L,T)=>{let o='',k='';for(let v=0;v<4;v++){const n=2**v,y=168+v*68;for(let i=0;i<n;i++){const x=200+(i-(n-1)/2)*(300/n);if(v){const px=200+((i>>1)-(n/2-1)/2)*(600/n);k+=draw(`M${px},${y-68} L${x},${y}`,T[5],v,3)}o+=pop(v,c(x,y,[22,19,17,14][v],v===3?T[6]:T[5]))}}return k+o+tag(200,132,L[0],T)+tag(200,408,L[1],T)},
   spreading:(L,T,s,R)=>{let o='';for(let k=0;k<16;k++){const x=70+R()*105,y=186+R()*158,go=k%2===0,tx=go?225+R()*105:70+R()*105,ty=186+R()*158;o+=`<circle class="${go?'cross':'jig'}" style="${go?`--gx:${(200-x).toFixed(1)}px;--gy:${(266-y+(R()-.5)*30).toFixed(1)}px;--dx:${(tx-x).toFixed(1)}px;--dy:${(ty-y).toFixed(1)}px;--t:${(6+R()*2).toFixed(1)}s`:`--dx:${(Math.min(178,x+18)-x).toFixed(1)}px;--dy:${(Math.min(346,y+14)-y).toFixed(1)}px;--t:${(1.6+R()).toFixed(1)}s`}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8" fill="${T[6]}"/>`}
     return r(50,166,300,200,14,T[5])+l('M200,170 V232 M200,300 V362',T[2],7)+o+tag(122,388,L[0],T)+tag(278,388,L[1],T)},
   attraction:(L,T,s)=>{const q=s.shape==='apart'?-1:1,arr=x=>`<g transform="translate(${200+x*30} 270) scale(${x*q} 1)">${p('M14,-13 L-8,0 L14,13Z',T[5])}</g>`;return arr(-1)+arr(1)+[-1,1].map((x,i)=>`<g class="pull" style="--dx:${-x*q*20}px;--dy:0px">${c(200+x*102,270,45,T[5])}${label(200+x*102,270,L[i],T[0],15,9)}</g>`).join('')}
 };
 const NEEDS={waves:[1,2],particles:[1,3],orbit:[2,4],graph:[2,2],flow:[2,4],forces:[2,5],doubling:[2,2],spreading:[2,2],attraction:[2,2]};
+/* A tall phone crops the sides of a scene, so these are drawn a little smaller to stay whole. */
+for(const[k,f]of Object.entries(MOVING))MOVING[k]=(...a)=>`<g transform="translate(30 40.5) scale(.85)">${f(...a)}</g>`;
 
 /* ---------- putting a scene together ---------- */
 const X={'far-left':68,left:122,center:200,right:278,'far-right':332};

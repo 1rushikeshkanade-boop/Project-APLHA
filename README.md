@@ -1,10 +1,10 @@
 # Paperlight
 
-A PDF reader for the phone that can turn a chapter into a short illustrated story.
+A PDF reader for the phone that can turn a chapter into a short illustrated story, answer questions about the book and animate a hard idea.
 
 | Folder | What it holds |
 |---|---|
-| `web/` | The app's page. No build step: `index.html`, `reader.js`, `stories.js` (chapter stories), `storyart.js` (cut-paper drawings) |
+| `web/` | The app's page. No build step: `index.html`, `reader.js` (library, subject shelves, reading), `ai.js` (key, models, the one request function), `stories.js` (chapter stories and the player), `ask.js` (questions and idea animations), `storyart.js` (cut-paper drawings) |
 | `tests/` | Browser tests and the test plan |
 | `tools/` | Bundles Anthropic's official SDK into `web/anthropic.min.js` |
 
@@ -14,7 +14,16 @@ A PDF reader for the phone that can turn a chapter into a short illustrated stor
 2. It sends one request to Anthropic with the reader's own API key. The reply names what is in each scene (place, light, people, things or a diagram), not images.
 3. `storyart.js` draws and animates the scenes. The finished story is kept on the phone, so opening it again makes no request.
 
-The key is kept by the Android app's secure storage (`PLNative.secretSet` / `secretGet`), or in the browser's storage when there is no app around the page. Never commit a key. Model names and prices are at the top of `web/stories.js`.
+The key is kept by the Android app's secure storage (`PLNative.secretSet` / `secretGet`), or in the browser's storage when there is no app around the page. Never commit a key. Model names and prices are at the top of `web/ai.js`.
+
+## How Ask works
+
+**Nothing is generated until its button is pressed, and one press is one paid request.** `PLAI.ask` is called only from Convert, Get answer, Answer again and Show animation. Keep it that way for new AI features; `tests/ask.test.cjs` checks it.
+
+1. The reader types a question and chooses where to look: this page (with the pages beside it), the chapter, or the whole book. For the whole book the phone searches the text itself and sends only the 8 best pages.
+2. A page can also be sent as a picture, for formulas, figures and scans. This is on by default for books on a science shelf.
+3. An answer comes back as short JSON. An animation comes back in a line format (see `I_SYSTEM` in `web/ask.js`) that names a moving picture for each step, such as `particles` or `graph`. `storyart.js` draws and moves it.
+4. Both are kept in the `answers` store on the phone. Opening them, or asking the same question again, makes no request.
 
 ## Map of the code
 
