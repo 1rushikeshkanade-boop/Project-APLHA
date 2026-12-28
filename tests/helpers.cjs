@@ -14,11 +14,11 @@ async function start() {
   return { url: `http://localhost:${server.address().port}`, browser: await chromium.launch(), async stop() { await this.browser.close(); server.close() } };
 }
 
-const scene = (o = {}) => ({ heading: 'A lamp maker', text: 'He wrote down how each lamp burned, night after night, until he could predict it.', page: 4, light: 'dusk', place: 'village',
-  people: [{ who: 'king', pose: 'offer', at: 'left', faces: 'right', holds: 'lamp', lit: false }], things: [{ kind: 'moon', at: 'right', level: 'air', size: 'medium', lit: true, motion: 'float' }], diagram: 'none', labels: [], tip: 'level', ...o });
-const story = (o = {}) => ({ title: 'The patient lamp maker', hook: 'What can a year of small notes teach you?', symbol: 'lamp',
-  scenes: [scene(), scene({ heading: 'How he learned', page: 5, place: 'idea', light: 'sea', people: [], things: [], diagram: 'steps', labels: ['Watch', 'Write', 'Predict'] }), scene({ heading: 'The visitor', page: 6, place: 'room', light: 'ember' })],
-  takeaways: ['Keep records.', 'Patterns appear slowly.', 'Prediction is the test.'], ...o });
+/* A chapter story the way the AI is asked to write it. */
+const scene = (o = {}) => { const v = { heading: 'A lamp maker', picture: 'p4 dusk village: king left offer lamp shine; moon right', text: 'He wrote down how each lamp burned, so he could predict it.', ...o }; return `## ${v.heading}\n${v.picture}\n${v.text}\n` };
+const story = (o = {}) => { const v = { title: 'The patient lamp maker', hook: 'What can a year of small notes teach you?', symbol: 'lamp', takeaways: ['Keep records.', 'Patterns appear slowly.', 'Prediction is the test.'],
+  scenes: [scene(), scene({ heading: 'How he learned', picture: 'p5 sea steps: Watch > Write > Predict' }), scene({ heading: 'The visitor', picture: 'p6 ember room: king right point; stranger left leave' })], ...o };
+  return `# ${v.title}\n? ${v.hook}\n* ${v.symbol}\n${v.scenes.join('')}${v.takeaways.map(x => '+ ' + x).join('\n')}` };
 
 /* The API's event stream, as documented for POST /v1/messages with stream: true. */
 function sse(text, { stop = 'end_turn', usage = { input_tokens: 5200, output_tokens: 3100 } } = {}) {
