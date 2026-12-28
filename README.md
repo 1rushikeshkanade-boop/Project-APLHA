@@ -11,10 +11,12 @@ A PDF reader for the phone that can turn a chapter into a short illustrated stor
 ## How chapter stories work
 
 1. The page reads the chapter's text from the PDF on the phone.
-2. It sends one request to Anthropic with the reader's own API key. The reply names what is in each scene (place, light, people, things or a diagram), not images.
-3. `storyart.js` draws and animates the scenes. The finished story is kept on the phone, so opening it again makes no request.
+2. It sends one request to Anthropic with the reader's own API key. The reply is plain lines, not JSON or images: a heading, one or two sentences, and a picture line such as `p12 dusk court: king left raise crown break; noble right bow`. This keeps it short enough for the cheapest model.
+3. `StoryArt.read` turns each picture line into a scene and fills in whatever the model left out. `storyart.js` draws and animates the scenes. The finished story is kept on the phone, so opening it again makes no request.
 
-The key is kept by the Android app's secure storage (`PLNative.secretSet` / `secretGet`), or in the browser's storage when there is no app around the page. Never commit a key. Model names and prices are at the top of `web/stories.js`.
+Nothing is sent to Anthropic until the reader presses a button that makes something, and one press sends one request.
+
+The key is kept by the Android app's secure storage (`PLNative.secretSet` / `secretGet`), or in the browser's storage when there is no app around the page. Never commit a key. Model names and prices are at the top of `web/ai.js`.
 
 ## Map of the code
 

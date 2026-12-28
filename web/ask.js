@@ -22,40 +22,63 @@ ${RULES}`;
 const A_SCHEMA=ob({answer:str,example:str,formula:str,symbols:ar(ob({symbol:str,meaning:str})),source:en(['pages','partly','outside']),pages:ar(int)});
 
 const PICTURES=['thing',...ART.diagrams,...ART.moving];
-const I_SYSTEM=`You explain one idea from a book as a short animation for a phone. The app draws and moves every picture itself. You choose the picture for each step and write its words.
+/* A short line format instead of JSON: a small model follows it easily, and a whole animation is about 300 words of output. */
+const I_SYSTEM=`You explain one idea from a book as a short animation for a phone. The app draws and moves the pictures. You pick a picture for each step and write its words.
 
-- Write 3 to 5 steps that build on each other: what we start with, what happens, why it happens, what follows. Each has a heading of at most 6 words and a text of 20 to 45 words that says what the picture shows and what it means.
-- title names the idea. remember is the one sentence to keep.
-- page is the page the step rests on, from the [page N] markers.
-- Choose the picture that shows the mechanism, not a decoration, and change it when the step shows something new. Use "thing" for at most one step.
+Write exactly this and nothing else:
+TITLE the idea in a few words
+STEP page | picture | labels | how
+Heading of at most 6 words
+One or two short sentences, 15 to 35 words, saying what moves in the picture and what it means.
+KEEP one sentence to remember
 
-Pictures that move. labels are 1 to 3 words each, in the order given, and amounts are whole numbers from 1 to 5 in the same order:
-- waves: 1 or 2 labels, one per wave. amounts: how many waves fit, so 1 is a long wave and 5 a short one.
-- particles: 1 to 3 labels, one per box, compared side by side. amounts: how fast they move, 1 is packed and only trembling (a solid), 3 flows, 5 is wild (a hot gas).
-- orbit: the centre, then 1 to 3 things that circle it, nearest first.
-- graph: the label under the graph, then the label up its side. shape is the curve: straight, speeds-up, slows-down, falls, falls-fast, wave, bell or s-curve.
-- flow: 2 to 4 places that something keeps moving through, in order.
-- forces: exactly 5 labels: the object, then the push to the right, left, up and down, with "-" where there is none. amounts: 1 for the object, then the size of each push. The object moves the way the pushes add up.
-- doubling: 2 labels, the one it starts from and the many it becomes. For chain reactions, cell division, compounding, rumours.
-- spreading: 2 labels, the crowded side and the empty side. Particles mix through a gap.
-- attraction: 2 labels. shape is together or apart.
-Pictures that build up:
-- steps (2 to 4 labels in order), cycle (3 to 5), compare (2; tip says which side is larger), balance (2; tip says which side is heavier), layers (2 to 4, top first), rise (2, start and end; tip "left" for a fall), parts (the whole, then 2 to 5 parts).
-- thing: one object, named in thing. No labels.
-shape is "none", tip is "level", thing is "none", and labels and amounts are empty wherever they do not apply.
+Write 3 to 5 steps, each building on the one before: what we start with, what happens, why, what follows. page is a number from the [page N] markers. labels are 1 to 3 words each, separated by commas. Pick the picture that shows how the idea works, and vary the pictures.
+
+picture | labels | how
+waves | 1 or 2 waves | a number for each: 1 is a long wave, 5 a short one
+particles | 1 to 3 boxes to compare | a number for each: 1 is packed and trembling, 3 flows, 5 is wild
+orbit | the centre, then 1 to 3 things around it, nearest first |
+graph | name under the graph, name up the side | ${ART.shapes.filter(x=>x!=='together'&&x!=='apart').join(', ')}
+flow | 2 to 4 places something moves through, in order |
+forces | the object, push right, push left, push up, push down, with - for none | five numbers: 1, then the size of each push from 1 to 5
+doubling | the one it starts from, the many it becomes |
+spreading | the crowded side, the empty side |
+attraction | two things | together or apart
+steps | 2 to 4 stages in order |
+cycle | 3 to 5 stages that repeat |
+compare | two things | left or right, the larger one
+balance | two things | left or right, the heavier one
+layers | 2 to 4, top first |
+rise | start, end | right for a rise, left for a fall
+parts | the whole, then 2 to 5 parts |
+thing | one of: ${ART.things.join(' ')} |
+
+Example of one step:
+STEP 12 | particles | Cold air, Hot air | 2, 5
+Heat makes them race
+In cold air the particles drift slowly. Heat gives them energy, so they race about and push harder on the walls.
+
 ${RULES}`;
-const I_SCHEMA=ob({title:str,steps:ar(ob({heading:str,text:str,page:int,light:en(Object.keys(ART.LIGHTS)),picture:en(PICTURES),labels:ar(str),amounts:ar(int),shape:en(['none',...ART.shapes]),tip:en(['level','left','right']),thing:en(['none',...ART.things])})),remember:str});
 
 /* ---------- checking what came back ---------- */
 const para=(v,n)=>String(v??'').split(/\n\s*\n|\n/).map(x=>text(x,n)).filter(Boolean).slice(0,8);
 const list=(v,n)=>(Array.isArray(v)?v:[]).slice(0,n);
 function tidyAnswer(raw,N){const answer=para(raw.answer,1500);if(!answer.length)throw new AIError('The AI sent back an empty answer. Try again.');
   return{answer,example:text(raw.example,500),formula:text(raw.formula,160),symbols:list(raw.symbols,10).map(s=>({symbol:text(s&&s.symbol,24),meaning:text(s&&s.meaning,160)})).filter(s=>s.symbol&&s.meaning),source:pick(raw.source,['pages','partly','outside'],'partly'),pages:[...new Set(list(raw.pages,9).filter(n=>Number.isInteger(n)&&n>=1&&n<=N))].slice(0,3)}}
-function tidyIdea(raw,page,N){const steps=list(raw.steps,7).map(s=>{const labels=list(s.labels,6).map(x=>text(x,40)).filter(Boolean);let picture=pick(s.picture,PICTURES,'thing');
-    if(picture!=='thing'&&labels.length<ART.needs[picture][0])picture='thing';
-    return{heading:text(s.heading,80),text:text(s.text,600),page:clamp(Math.round(Number(s.page))||page,1,N),light:pick(s.light,Object.keys(ART.LIGHTS),'day'),picture,labels,amounts:list(s.amounts,6).map(n=>clamp(Math.round(Number(n))||1,1,5)),shape:pick(s.shape,ART.shapes,'none'),tip:pick(s.tip,['left','right'],'level'),thing:pick(s.thing,ART.things,'bulb')}}).filter(s=>s.text);
-  if(steps.length<2)throw new AIError('The AI sent back an incomplete animation. Try again.');
-  return{title:text(raw.title,120)||'The idea',steps,remember:text(raw.remember,300)}}
+const MOODS=['sea','dawn','forest','dusk','day','night','ember'];
+/* Reads the line format. Anything unknown falls back to something that can be drawn. */
+function tidyIdea(raw,page,N){const out={title:'',steps:[],remember:''};let s=null;const start=Math.abs([...raw].reduce((h,c)=>(h*31+c.charCodeAt(0))|0,7));
+  for(let line of raw.split('\n')){line=line.replace(/^[\s#>*-]+(?=\S)|\*\*/g,'').trim();if(!line)continue;let m;
+    if(m=line.match(/^TITLE\b[\s:]*(.*)/)){out.title=text(m[1],120);s=null}
+    else if(m=line.match(/^KEEP\b[\s:]*(.*)/)){out.remember=text(m[1],300);s=null}
+    else if((m=line.match(/^STEP\b[\s:]*(.*)/))&&m[1].includes('|')){const[pg,pic,lab='',how='']=m[1].split('|').map(x=>x.trim()),W=how.toLowerCase().match(/[a-z-]+|\d+/g)||[],labels=lab.split(',').map(x=>text(x,40)).filter(Boolean).slice(0,6);let picture=pick((pic||'').toLowerCase(),PICTURES,'thing');
+      if(picture!=='thing'&&labels.length<ART.needs[picture][0])picture='thing';
+      s={heading:'',text:'',page:clamp(parseInt(String(pg).replace(/\D+/g,''),10)||page,1,N),light:MOODS[(start+out.steps.length)%MOODS.length],picture,labels:picture==='thing'?[]:labels,amounts:W.filter(x=>/^\d/.test(x)).map(x=>clamp(Number(x),1,5)).slice(0,5),shape:W.find(x=>ART.shapes.includes(x))||'none',tip:W.find(x=>x==='left'||x==='right')||'level',thing:ART.things.find(x=>x===lab.toLowerCase())||'bulb'};if(out.steps.length<7)out.steps.push(s)}
+    else if(s){if(!s.heading)s.heading=text(line,300);else s.text=text(s.text+' '+line,600)}}
+  /* Heading and text on one line */
+  for(const x of out.steps)if(!x.text){const m=x.heading.match(/^(.{3,60}?)[:.]\s+(.+)/);if(m){x.heading=m[1];x.text=m[2]}}
+  out.steps=out.steps.filter(x=>x.text);if(out.steps.length<2)throw new AIError('The AI sent back an incomplete animation. Try again.');
+  return{...out,title:out.title||'The idea'}}
 const artOf=s=>s.picture==='thing'?{place:'idea',light:s.light,things:[{kind:s.thing,at:'center',size:'large',level:'air',motion:'float',lit:true}]}:{place:'idea',light:s.light,[ART.moving.includes(s.picture)?'moving':'diagram']:s.picture,labels:s.labels,amounts:s.amounts,shape:s.shape,tip:s.tip};
 function playIdea(it){window.PL.closeSheets();ST.play({id:it.id,bookId:it.bookId,start:it.page,cards:[...it.steps.map(s=>({heading:s.heading,text:s.text,page:s.page,art:artOf(s)})),{end:true,heading:'Remember',list:[it.remember||it.title],art:artOf(it.steps[it.steps.length-1])}]})}
 
@@ -97,7 +120,7 @@ async function make(o){if(job||!R.book)return;const book=R.book,N=R.pdf.numPages
       `\n<pages>\n${pages}</pages>\n`,o.prev?`Earlier the reader asked: ${o.prev.q}\nThey were told: ${(o.prev.answer||[]).join(' ')}\n`:'',o.kind==='idea'?`Make an animation that explains this: ${o.q}`:`Question: ${o.q}`].filter(Boolean).join('\n');
     const content=pic?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:await pagePicture(o.page)}},{type:'text',text:words2}]:words2;
     alive();
-    const {raw,cost,model}=await AI.ask({noun,system:o.kind==='idea'?I_SYSTEM:A_SYSTEM,schema:o.kind==='idea'?I_SCHEMA:A_SCHEMA,effort:o.kind==='idea'?'medium':'low',content,signal:J.ctl.signal,onText:()=>{if(!J.writing){J.writing=true;paint()}}});
+    const {raw,cost,model}=await AI.ask({noun,system:o.kind==='idea'?I_SYSTEM:A_SYSTEM,schema:o.kind==='idea'?null:A_SCHEMA,effort:'low',maxTokens:8000,content,signal:J.ctl.signal,onText:()=>{if(!J.writing){J.writing=true;paint()}}});
     const it={id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),bookId:book.id,kind:o.kind,q:o.q,scope:o.scope,span:o.span,page:o.page,pic,prev:o.prev?o.prev.q:'',from:o.from||'',chars:pages.length,made:Date.now(),model,cost,...(o.kind==='idea'?tidyIdea(raw,o.page,N):tidyAnswer(raw,N))};
     /* A repeated question replaces its earlier result. */
     for(const [id,a] of saved)if(o.again===id){saved.delete(id);await DB.del('answers',id)}
@@ -114,7 +137,7 @@ const sheet=document.createElement('section');sheet.className='sheetp';sheet.id=
 const F={q:'',scope:'page',pic:false,prev:null,err:'',page:0,bookId:'',chars:0,models:false};let view='form',item=null;
 const SCOPES=[['page','This page'],['chapter','Chapter'],['book','Whole book']];
 const STARTERS=()=>[['Simpler','Explain this page in simple words.'],['Example','Give me an everyday example of the main idea on this page.'],isScience(R.book)?['Formulas','What do the formulas and symbols on this page mean?']:['Is it true?','Is the main claim on this page true, and what is the evidence?'],['Why it matters','Why does the idea on this page matter?']];
-const TOK={answer:[1500,900],idea:[2900,2600]}; /* instructions in, words out: guesses for the price */
+const TOK={answer:[1500,900],idea:[1300,1100]}; /* instructions in, words out: guesses for the price */
 const price=(kind,chars,pic,m=AI.model())=>AI.guess(m,chars,TOK[kind][0]+(pic?PIC:0),TOK[kind][1]);
 async function openAsk(){if(!R.pdf||!R.book)return;
   if(F.bookId!==R.book.id||F.page!==R.page){if(F.bookId!==R.book.id){F.q='';F.prev=null}F.bookId=R.book.id;F.page=R.page;F.err='';F.pic=isScience(R.book)}
