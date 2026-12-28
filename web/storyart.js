@@ -201,6 +201,37 @@ const DIAGRAMS={
 };
 const NEED={steps:[2,4],cycle:[3,5],compare:[2,2],balance:[2,2],layers:[2,4],rise:[2,2],parts:[3,6]};
 
+/* ---------- moving pictures for ideas: the AI names one and gives labels and amounts from 1 to 5, the motion is drawn here ---------- */
+const STILL=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* words on their own dark tag, kept inside the opening */
+function tag(x,y,t,T,lit){const L=words(t,14).slice(0,2),w=Math.max(...L.map(q=>q.length))*8.3+22,h=L.length*17+10;x=Math.min(388-w/2,Math.max(12+w/2,x));
+  return `<rect x="${(x-w/2).toFixed(1)}" y="${(y-h/2).toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="9" fill="${lit?T[6]:T[5]}"/>`+label(x.toFixed(1),y,L.join(' '),lit?T[5]:T[0],14.5,14)}
+const along=(d,t,b,from='0;1')=>STILL?'':`<animateMotion path="${d}" dur="${t}s" begin="${b}s" repeatCount="indefinite" keyPoints="${from}" keyTimes="0;1" calcMode="linear"/>`;
+const amount=(s,i,d=3)=>{const v=Number((s.amounts||[])[i]);return v>=1&&v<=5?v:d};
+const CURVES={straight:u=>u,'speeds-up':u=>(Math.exp(3.2*u)-1)/(Math.exp(3.2)-1),'slows-down':u=>(1-Math.exp(-3.6*u))/(1-Math.exp(-3.6)),falls:u=>1-u,'falls-fast':u=>Math.exp(-3.8*u),wave:u=>.5+.42*Math.sin(u*Math.PI*4),bell:u=>Math.exp(-Math.pow((u-.5)/.17,2)),'s-curve':u=>1/(1+Math.exp(-11*(u-.5)))};
+const MOVING={
+  waves:(L,T,s)=>{const n=L.length,h=n>1?104:150;return L.map((t,i)=>{const y=n>1?152+i*142:195,W1=300/(amount(s,i,2)+.5),A=h*.3;let d=`M${-W1},${h/2}`;for(let x=-W1;x<300+W1;x+=W1)d+=` q${W1/4},${-A*1.6} ${W1/2},0 q${W1/4},${A*1.6} ${W1/2},0`;
+    return r(50,y,300,h,14,T[5])+`<svg x="50" y="${y}" width="300" height="${h}" viewBox="0 0 300 ${h}"><g class="travel" style="--w:${W1.toFixed(1)}px;--t:${(W1/52).toFixed(2)}s">${l(d,T[6],6)}</g></svg>`+tag(200,y-4,t,T)}).join('')},
+  particles:(L,T,s,R)=>{const n=L.length,h=[210,112,76][n-1],gap=[0,34,28][n-1],y0=272-(n*h+(n-1)*gap)/2;return L.map((t,i)=>{const y=y0+i*(h+gap),a=amount(s,i,i*2+1);let o='';
+      for(let k=0;k<14;k++){const tight=a<2,x0=tight?88+(k%7)*32:68+R()*264,yy=tight?y+h-14-(k>6?24:0):y+16+R()*(h-32),far=tight?2.5:a*13,dx=Math.max(62,Math.min(338,x0+(R()-.5)*2*far))-x0,dy=Math.max(y+12,Math.min(y+h-12,yy+(R()-.5)*2*far))-yy;
+        o+=`<circle class="jig" style="--dx:${dx.toFixed(1)}px;--dy:${dy.toFixed(1)}px;--t:${((tight?.35:2.6/a)*(.8+R()*.5)).toFixed(2)}s" cx="${x0.toFixed(1)}" cy="${yy.toFixed(1)}" r="8" fill="${T[6]}"/>`}
+      return r(50,y,300,h,14,T[5])+o+tag(200,y-6,t,T)}).join('')},
+  orbit:(L,T)=>{const O=L.slice(1,4),Q=[[112],[82,134],[66,104,142]][O.length-1];return Q.map(q=>ring(200,270,q,2.5,T[5])).join('')+O.map((t,i)=>{const t0=[7,12,19][i],y=270-Q[i];
+      return `<g class="orb" style="--t:${t0}s;--at:${i*135+40}deg;transform-origin:200px 270px"><g class="orb back" style="--t:${t0}s;--at:${-(i*135+40)}deg;transform-origin:200px ${y}px">${c(200,y,13,T[5])}${c(200,y,8,T[6])}${tag(200,y+27,t,T)}</g></g>`}).join('')+`<g class="pulse">${c(200,270,O.length>2?36:46,T[6])}</g>`+label(200,270,L[0],T[5],15,9)},
+  graph:(L,T,s)=>{const f=CURVES[s.shape]||CURVES.straight,P=[...Array(41)].map((_,i)=>[74+i/40*250,366-f(i/40)*190]),d='M'+P.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' L');
+    return r(44,136,312,264,16,T[5])+l('M66,152 V374 H340',T[2],4)+draw(d,T[6],1,7)+(STILL?c(...P[28],11,T[0]):`<circle r="11" fill="${T[0]}">${along(d,5,0)}</circle>`)+tag(110,136,L[1],T,true)+tag(280,400,L[0],T,true)},
+  flow:(L,T)=>{const P=[[[112,268],[288,268]],[[112,180],[288,268],[112,356]],[[112,160],[288,232],[112,304],[288,376]]][L.length-2];let d=`M${P[0]}`;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],m=(a[1]+b[1])/2;d+=a[1]===b[1]?` L${b}`:` C${a[0]},${m} ${b[0]},${m} ${b}`}
+    return l(d,T[5],20)+[0,1,2,3,4,5].map(i=>`<circle r="6" fill="${T[6]}"${STILL?` cx="${P[0][0]}" cy="${P[0][1]}"`:''}>${along(d,L.length*2,-i*L.length/3)}</circle>`).join('')+P.map((q,i)=>pop(i,c(q[0],q[1],46,T[5])+label(q[0],q[1],L[i],T[0],14.5,10))).join('')},
+  forces:(L,T,s)=>{const D=[[1,0],[-1,0],[0,-1],[0,1]],on=D.map((v,i)=>L[i+1]&&!/^[-–—]$/.test(L[i+1])?amount(s,i+1):0),nx=on[0]-on[1],ny=on[3]-on[2];
+    const arrows=D.map(([x,y],i)=>{if(!on[i])return'';const n=18+on[i]*13,a=[200+x*48,270+y*48],b=[200+x*(48+n),270+y*(48+n)];return l(`M${a} L${b}`,T[5],19)+l(`M${a} L${b}`,T[6],12)+`<g transform="translate(${b}) rotate(${Math.atan2(y,x)*180/Math.PI})">${l('M-2,-15 L22,0 L-2,15Z',T[5],8)}${p('M-2,-15 L22,0 L-2,15Z',T[6])}</g>`+(x?tag(200+x*122,270+(x>0?-38:38),L[i+1],T):tag(200,270+y*(48+n+38),L[i+1],T))}).join('');
+    return `<g class="net" style="--nx:${nx*6}px;--ny:${ny*6}px">${arrows}${r(150,220,100,100,14,T[5])}${label(200,270,L[0],T[0],16,10)}</g>`},
+  doubling:(L,T)=>{let o='',k='';for(let v=0;v<4;v++){const n=2**v,y=168+v*68;for(let i=0;i<n;i++){const x=200+(i-(n-1)/2)*(300/n);if(v){const px=200+((i>>1)-(n/2-1)/2)*(600/n);k+=draw(`M${px},${y-68} L${x},${y}`,T[5],v,3)}o+=pop(v,c(x,y,[22,19,17,14][v],v===3?T[6]:T[5]))}}return k+o+tag(200,132,L[0],T)+tag(200,408,L[1],T)},
+  spreading:(L,T,s,R)=>{let o='';for(let k=0;k<16;k++){const x=70+R()*105,y=186+R()*158,go=k%2===0,tx=go?225+R()*105:70+R()*105,ty=186+R()*158;o+=`<circle class="${go?'cross':'jig'}" style="${go?`--gx:${(200-x).toFixed(1)}px;--gy:${(266-y+(R()-.5)*30).toFixed(1)}px;--dx:${(tx-x).toFixed(1)}px;--dy:${(ty-y).toFixed(1)}px;--t:${(6+R()*2).toFixed(1)}s`:`--dx:${(Math.min(178,x+18)-x).toFixed(1)}px;--dy:${(Math.min(346,y+14)-y).toFixed(1)}px;--t:${(1.6+R()).toFixed(1)}s`}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="8" fill="${T[6]}"/>`}
+    return r(50,166,300,200,14,T[5])+l('M200,170 V232 M200,300 V362',T[2],7)+o+tag(122,388,L[0],T)+tag(278,388,L[1],T)},
+  attraction:(L,T,s)=>{const q=s.shape==='apart'?-1:1,arr=x=>`<g transform="translate(${200+x*30} 270) scale(${x*q} 1)">${p('M14,-13 L-8,0 L14,13Z',T[5])}</g>`;return arr(-1)+arr(1)+[-1,1].map((x,i)=>`<g class="pull" style="--dx:${-x*q*20}px">${c(200+x*102,270,45,T[5])}${label(200+x*102,270,L[i],T[0],15,9)}</g>`).join('')}
+};
+const NEEDS={waves:[1,2],particles:[1,3],orbit:[2,4],graph:[2,2],flow:[2,4],forces:[2,5],doubling:[2,2],spreading:[2,2],attraction:[2,2]};
+
 /* ---------- putting a scene together ---------- */
 const X={'far-left':68,left:122,center:200,right:278,'far-right':332};
 const svg=(cls,body,st='')=>`<svg class="pl-l ${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="${st}">${body}</svg>`;
@@ -222,7 +253,7 @@ function stage(s,T,R){
   return{far,fore,mid,near}}
 function frame(T,R){/* the front sheet: an uneven opening cut in dark paper */
   const j=q=>(R()-.5)*q;return `<path fill-rule="evenodd" fill="${T[5]}" d="M-60,-60 H460 V640 H-60Z M${16+j(6)},${70+j(10)} C${22+j(8)},${20+j(8)} ${90+j(20)},${14+j(6)} ${200+j(20)},${16+j(6)} C${310+j(20)},${12+j(6)} ${380+j(6)},${24+j(8)} ${385+j(5)},${80+j(10)} C${391},${190+j(20)} ${380+j(6)},${330+j(20)} ${387+j(5)},${640} H${13+j(5)} C${19+j(5)},${360+j(20)} ${9+j(5)},${200+j(20)} ${16},${70}Z"/>`}
-function draws(s,seed){const T=LIGHTS[s.light]||LIGHTS.day,R=rng(seed),L=(s.labels||[]).filter(Boolean),need=NEED[s.diagram],dia=need&&L.length>=need[0]?DIAGRAMS[s.diagram](L.slice(0,need[1]),T,s.tip):'';
+function draws(s,seed){const T=LIGHTS[s.light]||LIGHTS.day,R=rng(seed),L=(s.labels||[]).filter(Boolean),need=NEED[s.diagram],mv=NEEDS[s.moving],dia=mv&&L.length>=mv[0]?MOVING[s.moving](L.slice(0,mv[1]),T,s,R):need&&L.length>=need[0]?DIAGRAMS[s.diagram](L.slice(0,need[1]),T,s.tip):'';
   const place=dia?PLACES.idea:PLACES[s.place]||PLACES.idea,[b,m,g]=place(T,R),idea=place===PLACES.idea;
   const it=stage(dia?{}:s,T,R),sx=s.place==='space'||idea?200:R()>.5?130:275,sy=idea?265:s.place==='underground'?270:150;
   const defs=`<defs><radialGradient id="hl"><stop offset="0" stop-color="${T[6]}" stop-opacity=".62"/><stop offset="1" stop-color="${T[6]}" stop-opacity="0"/></radialGradient></defs>`;
@@ -232,5 +263,5 @@ function draws(s,seed){const T=LIGHTS[s.light]||LIGHTS.day,R=rng(seed),L=(s.labe
   return{T,sx:sx/4,sy:sy/5.6,html:svg('l0',disc)+svg('l1',b)+(it.far?stageLayer('2 fly',it.far):'')+svg('l2',m)+(idea?svg('l3',g):'')+(it.fore?stageLayer('3 fly',it.fore):'')+(it.mid?stageLayer('3 up',it.mid):'')+(idea?'':svg('l3',g))+(it.near?stageLayer('4 up',it.near):'')+(dia?svg('l4',dia):'')+svg('l5',frame(T,R))}}
 function render(s,seed='x'){const d=draws(s,seed),el=document.createElement('div');el.className='pl-art';el.style.setProperty('--front',d.T[5]);el.style.setProperty('--glow',d.T[0]);el.style.setProperty('--lit',d.T[6]);el.style.setProperty('--shade',d.T[5]);
   el.style.background=`radial-gradient(circle at ${d.sx}% ${d.sy}%,${d.T[0]} 0,${d.T[0]} 9%,${d.T[1]} 62%,${d.T[2]} 100%)`;el.innerHTML=d.html;return el}
-window.StoryArt={render,LIGHTS,places:Object.keys(PLACES),things:Object.keys(THINGS),people:[...Object.keys(OUTFIT),'crowd'],poses:['stand','walk','point','raise','offer','think','bow','kneel','sit','strike'],diagrams:Object.keys(NEED),spots:Object.keys(X)};
+window.StoryArt={render,LIGHTS,places:Object.keys(PLACES),things:Object.keys(THINGS),people:[...Object.keys(OUTFIT),'crowd'],poses:['stand','walk','point','raise','offer','think','bow','kneel','sit','strike'],diagrams:Object.keys(NEED),moving:Object.keys(NEEDS),shapes:[...Object.keys(CURVES),'together','apart'],needs:{...NEED,...NEEDS},spots:Object.keys(X)};
 }
