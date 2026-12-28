@@ -1,5 +1,6 @@
 package app.paperlight
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -9,6 +10,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.provider.Settings
 import android.view.View
 import android.view.WindowManager
 import android.webkit.RenderProcessGoneDetail
@@ -31,6 +33,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 import app.paperlight.limits.LimitsBridge
 import app.paperlight.limits.LimitsService
+import app.paperlight.today.Reminders
 import org.json.JSONObject
 import java.io.IOException
 
@@ -41,6 +44,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var bars: WindowInsetsControllerCompat
     private var safeArea = Insets.NONE
     private var pageReady = false
+    private var openToday = false
 
     /** PDFs handed over by other apps, by the number used in their page address. */
     private val incoming = mutableMapOf<Int, Uri>()
@@ -53,6 +57,11 @@ class MainActivity : ComponentActivity() {
         val uris = if (clip != null) List(clip.itemCount) { clip.getItemAt(it).uri } else listOfNotNull(data?.data)
         fileCallback?.onReceiveValue(uris.toTypedArray())
         fileCallback = null
+    }
+
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        Reminders(this).asked = true
+        remindersChanged()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -97,6 +106,7 @@ class MainActivity : ComponentActivity() {
         // The user may be back from allowing or refusing a permission that limits need.
         LimitsService.update(this)
         if (pageReady) web.evaluateJavascript("window.plLimitsChanged && window.plLimitsChanged()", null)
+        remindersChanged()
     }
 
     override fun onPause() {
@@ -158,6 +168,7 @@ class MainActivity : ComponentActivity() {
             pageReady = true
             sendSafeArea()
             while (waiting.isNotEmpty()) addToLibrary(waiting.removeFirst())
+            showToday()
         }
 
         // A very large PDF can exhaust the page's process. Start it again instead of crashing the app.
@@ -202,6 +213,13 @@ class MainActivity : ComponentActivity() {
     // ---- PDFs opened with or shared to Paperlight
 
     private fun receive(intent: Intent) {
+        // Reopening Paperlight from the list of recent apps repeats the old intent.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        if (intent.action == Reminders.ACTION_OPEN_TODAY) {
+            openToday = true
+            if (pageReady) showToday()
+            return
+        }
         val uris = when (intent.action) {
             Intent.ACTION_VIEW -> listOfNotNull(intent.data)
             Intent.ACTION_SEND ->
@@ -242,7 +260,28 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** The user tapped a reminder. */
+    private fun showToday() {
+        if (!openToday) return
+        openToday = false
+        web.evaluateJavascript("window.plOpenToday && window.plOpenToday()", null)
+    }
+
+    private fun remindersChanged() {
+        if (pageReady) web.evaluateJavascript("window.plRemindersChanged && window.plRemindersChanged()", null)
+    }
+
     // ---- Called by the page through PageBridge
+
+    fun askReminders() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && Reminders(this).state() == "ask") {
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            startActivity(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            )
+        }
+    }
 
     fun setBrightness(level: Float) {
         window.attributes = window.attributes.apply { screenBrightness = level }

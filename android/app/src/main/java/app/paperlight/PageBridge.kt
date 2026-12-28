@@ -1,10 +1,14 @@
 package app.paperlight
 
 import android.webkit.JavascriptInterface
+import app.paperlight.limits.LimitsBridge
+import app.paperlight.today.AppTimes
+import app.paperlight.today.Reminders
 
 /** window.PLNative: what the Paperlight page can ask of the phone. Calls arrive on a background thread. */
 class PageBridge(private val activity: MainActivity) {
     private val secrets = SecretStore(activity)
+    private val reminders = Reminders(activity)
 
     @JavascriptInterface fun brightness(level: Float) = activity.runOnUiThread { activity.setBrightness(level) }
 
@@ -17,4 +21,16 @@ class PageBridge(private val activity: MainActivity) {
     @JavascriptInterface fun secretSet(name: String, value: String) = secrets.set(name, value)
 
     @JavascriptInterface fun secretGet(name: String): String = secrets.get(name)
+
+    // ---- For the Today page
+
+    @JavascriptInterface fun setReminders(json: String) = reminders.set(json)
+
+    @JavascriptInterface fun reminderState(): String = reminders.state()
+
+    @JavascriptInterface fun askReminders() = activity.runOnUiThread { activity.askReminders() }
+
+    @JavascriptInterface fun usageDays(count: Int): String = AppTimes(activity).days(count)
+
+    @JavascriptInterface fun askUsage() = LimitsBridge(activity).openUsageAccess()
 }

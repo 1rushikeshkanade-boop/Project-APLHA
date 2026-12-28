@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""End-to-end test of the daily time limits on an emulator, with a stand-in app in place of Instagram.
+"""End-to-end test of the time limits and reminders on an emulator, with a stand-in app in place of Instagram.
 
 Needs a userdebug emulator with app-debug.apk and instagram-standin-debug.apk installed.
 Usage: phone_test.py [test name ...]     Set ADB to the adb path. Screenshots go to $SHOTS, if set.
 """
+import json
 import os
 import re
 import subprocess
@@ -142,6 +143,58 @@ def test_starts_again_after_the_phone_restarts():
     wait_for("the service to stop", lambda: not running())
     sh(f"am broadcast -a android.intent.action.BOOT_COMPLETED -n {APP}/app.paperlight.limits.RestartReceiver")
     wait_for("the service after a restart", running)
+
+
+def plan_reminder(minutes_ahead, done=False):
+    """One water reminder this many minutes from now, set as if the Today page had asked for it."""
+    now = int(sh("date +%s"))
+    at = sh(f"date -d @{now + 60 * minutes_ahead} +%H:%M").strip()
+    today = sh("date +%F").strip()
+    plan = {"items": [{"id": "water", "time": at, "title": "Time for water", "text": "Drink a glass."}],
+            "doneDay": today if done else ""}
+    sh("cmd notification cancel_all 2>/dev/null; input keyevent HOME")
+    sh(f"am force-stop {APP}; pm grant {APP} android.permission.POST_NOTIFICATIONS")
+    text = json.dumps(plan).replace('"', "&quot;")
+    xml = f'<map><string name="plan">{text}</string></map>'
+    sh(f"""echo '{xml}' | run-as {APP} sh -c 'mkdir -p shared_prefs; cat > shared_prefs/reminders.xml'""")
+    # A restart sets the alarm, and leaves Paperlight closed.
+    sh(f"am broadcast -a android.intent.action.BOOT_COMPLETED -n {APP}/app.paperlight.today.ReminderReceiver")
+    return at
+
+
+def alarm_times():
+    """When Paperlight's reminder alarm is set for, as HH:MM."""
+    text = sh(f"dumpsys alarm | grep -A3 'RTC_WAKEUP.*{APP}'")
+    return re.findall(r"origWhen=\S+ (\d\d:\d\d)", text)
+
+
+def reminder_shown():
+    return "Time for water" in sh(f"dumpsys notification --noredact | grep -A60 'pkg={APP}' | grep android.title")
+
+
+def test_reminder_arrives_while_paperlight_is_closed_and_opens_it():
+    at = plan_reminder(3)
+    wait_for("the alarm", lambda: at in alarm_times())
+    sh(f"am kill {APP}")
+    assert not sh(f"pidof {APP}").strip(), "Paperlight is still running"
+    assert not reminder_shown()
+    wait_for("the reminder", reminder_shown, 200)
+    assert at in alarm_times(), "tomorrow's reminder is not set"
+    sh("cmd statusbar expand-notifications")
+    time.sleep(3 * SLOW)
+    shot("reminder")
+    sh("uiautomator dump /sdcard/ui.xml")
+    spot = re.search(r'text="Time for water"[^>]*bounds="\[(\d+),(\d+)\]', sh("cat /sdcard/ui.xml"))
+    assert spot, "the reminder is not in the notification list"
+    sh(f"input tap {int(spot.group(1)) + 20} {int(spot.group(2)) + 10}")
+    wait_for("Paperlight to open", lambda: "act=app.paperlight.OPEN_TODAY" in sh("dumpsys activity activities"), 30)
+
+
+def test_no_reminder_after_the_goal_is_reached():
+    at = plan_reminder(2, done=True)
+    wait_for("tomorrow's alarm", lambda: at in alarm_times())
+    time.sleep(150)
+    assert not reminder_shown()
 
 
 if __name__ == "__main__":
