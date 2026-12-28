@@ -1,0 +1,12 @@
+{
+  "name": "paperlight-tools",
+  "private": true,
+  "description": "Bundles the official Anthropic SDK into web/anthropic.min.js",
+  "scripts": {
+    "bundle-sdk": "esbuild anthropic-entry.js --bundle --minify --format=iife --global-name=AnthropicSDK --platform=browser --target=chrome100,safari15 --legal-comments=inline --outfile=../web/anthropic.min.js"
+  },
+  "devDependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
+    "esbuild": "0.28.2"
+  }
+}

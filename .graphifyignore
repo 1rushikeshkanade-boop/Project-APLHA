@@ -1,0 +1,5 @@
+web/pdf.min.js
+web/pdf.worker.min.js
+web/anthropic.min.js
+node_modules/
+tools/package-lock.json
