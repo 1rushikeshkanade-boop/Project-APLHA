@@ -156,7 +156,7 @@ function person(who,pose,C,holds,gift=0,change=''){
   const upper=`<g transform="translate(0 ${drop}) rotate(${lean} 0 -46)"><g class="${pose==='bow'?'dip':'bob'}" style="transform-origin:0 -46px">${back}${up}<g class="arm arm-${pose}" style="transform-origin:10px -73px">${gift?`<g class="act a-give" style="--gx:${gift}px">${held}</g>`:held}${front}</g></g></g>`;
   return pose==='walk'?`<g class="hop">${low+upper}</g>`:low+upper;
 }
-function inHand(T,holds,change,a,b,k){const body=GLOWS.has(holds)?T(a,b,k):T(k,a,b);if(change==='shine')return`<g class="act a-shine">${c(0,-50,95,'url(#hl)')}</g>`+body;return change?act(change,body,{out:1,air:true,down:230}):body}
+function inHand(T,holds,change,a,b,k){const body=GLOWS.has(holds)?T(a,b,k):T(k,a,b);if(change==='shine')return`<g class="act a-shine">${c(0,-50,66,'url(#hl)')}</g>`+body;return change?act(change,body,{out:1,air:true,down:230}):body}
 function crowd(C,R){let s='';for(let i=0;i<9;i++){const x=-74+i*18.5+R()*6,h=.72+R()*.2;s+=`<g transform="translate(${x} ${i%2?-3:2}) scale(${h})">${c(0,-88,10,i%3?C.a:C.m)}${p('M-17,0 V-58 Q-16,-78 0,-78 Q16,-78 17,-58 V0Z',i%3?C.a:C.m)}</g>`}return s}
 
 /* ---------- places: back paper, middle paper, ground paper ---------- */
@@ -237,12 +237,13 @@ const MOVING={
     return r(50,166,300,200,14,T[5])+l('M200,170 V232 M200,300 V362',T[2],7)+o+tag(122,388,L[0],T)+tag(278,388,L[1],T)},
   attraction:(L,T,s)=>{const q=s.shape==='apart'?-1:1,arr=x=>`<g transform="translate(${200+x*30} 270) scale(${x*q} 1)">${p('M14,-13 L-8,0 L14,13Z',T[5])}</g>`;return arr(-1)+arr(1)+[-1,1].map((x,i)=>`<g class="pull" style="--dx:${-x*q*20}px;--dy:0px">${c(200+x*102,270,45,T[5])}${label(200+x*102,270,L[i],T[0],15,9)}</g>`).join('')}
 };
+for(const[k,f]of Object.entries(DIAGRAMS))DIAGRAMS[k]=(...a)=>`<g transform="translate(24 32.4) scale(.88)">${f(...a)}</g>`;
 const NEEDS={waves:[1,2],particles:[1,3],orbit:[2,4],graph:[2,2],flow:[2,4],forces:[2,5],doubling:[2,2],spreading:[2,2],attraction:[2,2]};
 /* A tall phone crops the sides of a scene, so these are drawn a little smaller to stay whole. */
 for(const[k,f]of Object.entries(MOVING))MOVING[k]=(...a)=>`<g transform="translate(30 40.5) scale(.85)">${f(...a)}</g>`;
 
 /* ---------- putting a scene together ---------- */
-const X={'far-left':68,left:122,center:200,right:278,'far-right':332};
+const X={'far-left':84,left:126,center:200,right:274,'far-right':316};
 const svg=(cls,body,st='')=>`<svg class="pl-l ${cls}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="${st}">${body}</svg>`;
 /* One change that plays again and again: before, the change, after. The picture without motion shows the drawing before it. */
 let uid=0;
