@@ -4,7 +4,7 @@ A PDF reader for the phone that can turn a chapter into a short illustrated stor
 
 | Folder | What it holds |
 |---|---|
-| `web/` | The app's page. No build step: `index.html`, `reader.js` (library, subject shelves, reading), `ai.js` (key, models, the one request function), `stories.js` (chapter stories and the player), `ask.js` (questions and idea animations), `storyart.js` (cut-paper drawings), `daily.js` (the Today page), `garden.js`, `flowers.js` and `art/` (the garden), `glim.js` (the character), `challenge.js` (friend challenges) |
+| `web/` | The app's page. No build step: `index.html`, `reader.js` (library, subject shelves, reading), `ai.js` (key, models, the one request function), `stories.js` (chapter stories and the player), `ask.js` (questions and idea animations), `storyart.js` (cut-paper drawings), `daily.js` (the Today page), `notes.js` (short notes), `garden.js`, `flowers.js` and `art/` (the garden), `glim.js` (the character), `challenge.js` (friend challenges) |
 | `android/` | The Android app around the page, with daily time limits for social apps. See its README |
 | `tests/` | Browser tests and the test plan |
 | `tools/` | `art/` renders the pictures. The rest bundles Anthropic's official SDK into `web/anthropic.min.js` |
@@ -36,7 +36,7 @@ A few parts need the Android app, and the page hides or explains them when a fun
 
 | Function | What it does |
 |---|---|
-| `PLNative.setReminders(json)` | Replaces all reminders. `{"items":[{"id","tag","time":"09:00","days":[1],"title","text","doneDay":"2026-12-29"}]}`. `days` are weekdays with Sunday as 0, and daily when missing. An item stays quiet on its `doneDay`, because its task is finished. A new notification replaces the one with the same `tag` |
+| `PLNative.setReminders(json)` | Replaces all reminders, so `daily.js` also sends those for short notes. `{"items":[{"id","tag","time":"09:00","days":[1],"title","text","doneDay":"2026-12-29"}]}`. `days` are weekdays with Sunday as 0, and daily when missing. An item stays quiet on its `doneDay`, because its task is finished. A new notification replaces the one with the same `tag`. An item with a `date`, such as `"2026-12-30"`, comes on that day only |
 | `PLNative.exactState()` | `"on"` when reminders may be exact, otherwise `"ask"` |
 | `PLNative.askExact()` | Opens the "Alarms & reminders" setting |
 | `PLNative.reminderState()` | `"on"`, `"off"` or `"ask"` |
@@ -46,7 +46,17 @@ A few parts need the Android app, and the page hides or explains them when a fun
 
 Other parts of the page can follow what the user finishes: after each change `daily.js` sends a `pl-day` event with the day, and `PLDaily.facts(day)` returns `{water, workout, am, pm}`.
 
-The app calls `plOpenToday()` when a reminder is tapped and `plRemindersChanged()` when the user returns to it.
+The app calls `plOpenToday(id)` when a reminder is tapped, with the `id` of its item, and `plRemindersChanged()` when the user returns to it.
+
+## How short notes work
+
+`notes.js` keeps notes of up to 300 letters in the `notes` store, each with the book's id and title and the page. A note outlives its book. There is no AI and no request; the sentences offered while writing come from the page's own text.
+
+- Today shows one note a day: the one a notification brought, or else one that changes daily.
+- Reminders are off until the user switches them on, and are offered once, after the first note. The settings are in `C.rems.notes` in `daily.js`.
+- The page picks the times and notes itself, for 60 days ahead, so notifications keep coming while the app stays closed. After 60 days without opening Paperlight they stop. `plan` keeps the result in `localStorage` under `pl.notePlan` and makes it longer when half is used up.
+- The chosen hours are split into one part for each reminder of the day, with a random minute in each. Every note has its turn before one comes back.
+- An item's id is `note/<note>/<time>`. A tap hands it back, and Today shows that note.
 
 ## How the garden works
 

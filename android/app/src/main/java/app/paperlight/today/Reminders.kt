@@ -82,6 +82,7 @@ class Reminders(private val context: Context) {
         createChannel()
         val open = Intent(context, MainActivity::class.java)
             .setAction(ACTION_OPEN_TODAY)
+            .putExtra(EXTRA_ID, reminder.id)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         notifications.notify(
             reminder.tag.ifEmpty { null }, NOTIFICATION,
@@ -92,10 +93,15 @@ class Reminders(private val context: Context) {
                 .setStyle(NotificationCompat.BigTextStyle().bigText(reminder.text))
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setAutoCancel(true)
-                .setContentIntent(PendingIntent.getActivity(context, 1, open, PendingIntent.FLAG_IMMUTABLE))
+                .setContentIntent(openLater(reminder, open))
                 .build()
         )
     }
+
+    /** Its own number for each tag, or all notifications would open the reminder that was shown last. */
+    private fun openLater(reminder: Reminder, open: Intent) = PendingIntent.getActivity(
+        context, reminder.tag.hashCode(), open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    )
 
     /** "on", "off" when only the phone's settings can turn them on, or "ask" when Android will still ask the user. */
     fun state(): String {
@@ -138,6 +144,8 @@ class Reminders(private val context: Context) {
                 else List(days.length()) { DayOfWeek.of((days.getInt(it) + 6) % 7 + 1) }.toSet(),
                 doneDay = item.optString("doneDay").takeIf { it.isNotEmpty() }?.let(LocalDate::parse),
                 tag = item.optString("tag"),
+                date = item.optString("date").takeIf { it.isNotEmpty() }?.let(LocalDate::parse),
+                id = item.optString("id"),
             )
         }
     } catch (e: JSONException) {
@@ -148,6 +156,7 @@ class Reminders(private val context: Context) {
 
     companion object {
         const val ACTION_OPEN_TODAY = "app.paperlight.OPEN_TODAY"
+        const val EXTRA_ID = "id"
         const val ACTION_SHOW = "app.paperlight.SHOW_REMINDER"
         private const val CHANNEL = "reminders"
         private const val NOTIFICATION = 2

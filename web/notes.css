@@ -1,0 +1,18 @@
+/* ---------- short notes: the card on Today and their sheet ---------- */
+.nt-q{margin:6px 0 8px;font:400 21px/1.45 Literata,Georgia,serif;overflow-wrap:anywhere;white-space:pre-line}
+#notesSlot .cv-link,#noteSheet .cv-link{min-height:44px;color:light-dark(#086d75,#4fbac3)}
+#noteSheet{max-height:88vh}
+#noteSheet .hint{margin:6px 0 4px}
+#noteSheet .cv-go{margin-top:10px}#noteSheet .cv-go:disabled{opacity:.45}
+#noteSheet .mi.red{color:light-dark(#c62828,#ff8a80)}
+#noteSheet .mi{padding-left:0;padding-right:0}
+.nt-new{margin:12px 0 6px}
+.nt-l{list-style:none;margin:0;padding:0}
+.nt-l li{border-bottom:1px solid var(--line)}
+.nt-l button{display:block;width:100%;text-align:left;padding:14px 0}
+.nt-t{display:block;font:400 17px/1.45 Literata,Georgia,serif;overflow-wrap:anywhere;white-space:pre-line}
+#noteSheet small{display:block;color:var(--mute);font:400 13px/1.4 Inter,sans-serif;margin-top:4px}
+.nt-rem{margin-top:8px}.nt-rem span{flex:1}.nt-rem b{font-weight:600;font-size:14px;color:light-dark(#086d75,#4fbac3)}
+.nt-s{max-height:38vh;overflow:auto;border:1.5px solid var(--line);border-radius:12px;padding:0 12px}
+.nt-s button{display:block;width:100%;text-align:left;padding:12px 0;border-bottom:1px solid var(--line);font:400 16px/1.45 Literata,Georgia,serif;overflow-wrap:anywhere}
+.nt-s button:last-child{border:0}

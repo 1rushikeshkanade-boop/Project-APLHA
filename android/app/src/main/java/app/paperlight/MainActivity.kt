@@ -44,7 +44,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var bars: WindowInsetsControllerCompat
     private var safeArea = Insets.NONE
     private var pageReady = false
-    private var openToday = false
+
+    /** The id of a tapped reminder that the page has not heard of yet. */
+    private var tapped: String? = null
 
     /** PDFs handed over by other apps, by the number used in their page address. */
     private val incoming = mutableMapOf<Int, Uri>()
@@ -216,7 +218,7 @@ class MainActivity : ComponentActivity() {
         // Reopening Paperlight from the list of recent apps repeats the old intent.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         if (intent.action == Reminders.ACTION_OPEN_TODAY) {
-            openToday = true
+            tapped = intent.getStringExtra(Reminders.EXTRA_ID).orEmpty()
             if (pageReady) showToday()
             return
         }
@@ -262,9 +264,9 @@ class MainActivity : ComponentActivity() {
 
     /** The user tapped a reminder. */
     private fun showToday() {
-        if (!openToday) return
-        openToday = false
-        web.evaluateJavascript("window.plOpenToday && window.plOpenToday()", null)
+        val id = tapped ?: return
+        tapped = null
+        web.evaluateJavascript("window.plOpenToday && window.plOpenToday(${JSONObject.quote(id)})", null)
     }
 
     private fun remindersChanged() {

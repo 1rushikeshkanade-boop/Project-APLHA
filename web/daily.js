@@ -22,6 +22,7 @@ const span=min=>{const m=Math.round(min);if(m<60)return m+' min';return Math.flo
 
 /* ---------- what is stored ---------- */
 const C=Object.assign({goal:2000,glass:250,rem:{on:false,from:'09:00',to:'21:00',every:60},rems:{gym:{on:false,time:'18:00'},am:{on:false,time:'08:00'},pm:{on:false,time:'21:30'}},am:['Cleanser','Moisturiser','Sunscreen'],pm:['Cleanser','Moisturiser'],acts:['Building','Study','Work','Exercise','People','Rest'],exercises:[],timer:null,routines:[],week:Array(7).fill(null),targets:{}},LS.get('daily',{}));
+C.rems.notes={on:false,from:'09:00',to:'21:00',per:1,...C.rems.notes};
 const saveC=()=>{LS.set('daily',C);syncReminders()};
 const days=new Map();let sets=[],sel=null; /* sel: an earlier day being looked at, or null for today */
 const cur=()=>sel||today();
@@ -69,10 +70,11 @@ const mins=t=>{const [h,m]=t.split(':').map(Number);return h*60+m};
 function remTimes(r=C.rem){const a=mins(r.from);let z=mins(r.to);if(z<a)z+=1440;const out=[];for(let t=a;t<=z&&out.length<48;t+=r.every)out.push(`${p2(Math.floor(t/60)%24)}:${p2(t%60)}`);return [...new Set(out)]}
 let sent='';
 /* Sends the whole list again whenever something in it changes. doneDay keeps a reminder quiet on the day its task is finished. */
-function syncReminders(){if(!ready||!can('setReminders'))return;const k=today(),f=facts(k),q=C.rems,done=x=>x?k:'',items=[];
+function syncReminders(){if(!ready||!window.PLNotes.ready()||!can('setReminders'))return;const k=today(),f=facts(k),q=C.rems,done=x=>x?k:'',items=[];
   if(C.rem.on)for(const t of remTimes())items.push({id:'water-'+t.replace(':',''),tag:'water',time:t,title:'Time for water',text:`Drink a glass and tap to log it. Your goal is ${litres(C.goal)} a day.`,doneDay:done(f.water)});
   if(q.gym.on)for(const w of DAYS){const r=routineOn(w);if(r)items.push({id:'gym-'+w,tag:'gym',time:q.gym.time,days:[w],title:`${r.name} today`,text:r.ex.length?r.ex.join(', '):'Tap to log your workout.',doneDay:done(f.workout&&w===dateOf(k).getDay())})}
   for(const [p,t] of [['am','Morning skincare'],['pm','Evening skincare']])if(q[p].on&&C[p].length)items.push({id:'skin-'+p,tag:p,time:q[p].time,title:t,text:C[p].join(', '),doneDay:done(f[p])});
+  items.push(...window.PLNotes.reminders(q.notes));
   const j=JSON.stringify({items});if(j===sent)return;try{NAT.setReminders(j);sent=j}catch(e){console.warn(e)}}
 const remState=()=>{try{return can('reminderState')?NAT.reminderState():'on'}catch(e){return 'on'}};
 
@@ -149,7 +151,7 @@ function timeHTML(k){const L=totals([k]),t=k===today()&&C.timer;
     <div class="acts">${btn('addtime','Add time by hand',{cls:'btn ghost'})}</div>
     <div class="lab">Phone apps</div>${phoneHTML([k],3)}</section>`}
 function paint(){if(!ready||$('#v-day').hidden)return;const k=cur(),a=document.activeElement,f=a&&page.contains(a)&&a.dataset.dy?`[data-dy="${a.dataset.dy}"]${a.dataset.p?`[data-p="${a.dataset.p}"]`:''}${a.dataset.v?`[data-v="${CSS.escape(a.dataset.v)}"]`:''}`:'';
-  $('#dayTitle').textContent=nice(k);if(window.PLGarden)window.PLGarden.paintToday();
+  $('#dayTitle').textContent=nice(k);if(window.PLGarden)window.PLGarden.paintToday();window.PLNotes.paintToday();
   page.innerHTML=weekHTML()+waterHTML(k)+gymHTML(k)+skinHTML(k)+bodyHTML(k)+timeHTML(k);
   /* The water rises from where it was. */
   const w=page.querySelector('.fill'),to=clamp(drunk(k)/goalOn(k),0,1)*100;w.style.height=shownFill+'%';w.getBoundingClientRect();w.style.height=to+'%';shownFill=to;
@@ -171,13 +173,16 @@ const chipsFor=(have,act)=>GYM.map(([g,L])=>{const M=L.filter(n=>!have.has(n.toL
 const STARTERS=['Push','Pull','Legs','Back','Chest','Shoulders','Arms','Upper body','Full body'];
 /* The on switch, and what the phone still has to allow. */
 const HOW='To save battery, Android can show a reminder about 10 minutes late, or later when the phone has been lying still for long.';
-function remHTML(which,label,note,on){const st=on?remState():'on',exact=on&&st==='on'&&can('exactState')&&can('askExact')?NAT.exactState():'';
+function remHTML(which,label,note,on){const st=on?remState():'on',exact=on&&which!=='notes'&&st==='on'&&can('exactState')&&can('askExact')?NAT.exactState():'';
   return `<div class="sw"><span>${label}<small>${can('setReminders')?note:'Reminders need the Paperlight app for Android'}</small></span><button class="tg" role="switch" data-dy="rem" data-v="${which}" aria-checked="${on}" aria-label="${label}"${can('setReminders')?'':' disabled'}></button></div>
     ${st!=='on'?`<div class="cv-err" role="alert">Paperlight is not allowed to send notifications, so reminders cannot appear.<div class="acts">${btn('remask','Allow notifications')}</div></div>`:''}
-    ${exact==='ask'?`<p class="hint">${HOW} Allow alarms and reminders to get them on time.</p><div class="acts">${btn('exact','Get them on time',{cls:'btn ghost'})}</div>`:on&&exact!=='on'?`<p class="hint">${HOW}</p>`:''}`}
+    ${exact==='ask'?`<p class="hint">${HOW} Allow alarms and reminders to get them on time.</p><div class="acts">${btn('exact','Get them on time',{cls:'btn ghost'})}</div>`:on&&which!=='notes'&&exact!=='on'?`<p class="hint">${HOW}</p>`:''}`}
 const TIMES=Array.from({length:48},(_,i)=>`${p2(i>>1)}:${i%2?'30':'00'}`),opts=(v,L)=>L.map(([a,b])=>`<option value="${a}"${String(a)===String(v)?' selected':''}>${b}</option>`).join('');
 const remAt=(p,label,note)=>{const q=C.rems[p];return remHTML(p,label,note,q.on)+(q.on?`<div class="dy-pick"><label>Time<select class="sel" data-at="${p}" aria-label="${label}, time">${opts(q.time,TIMES.map(t=>[t,t]))}</select></label></div>`:'')};
 const SHEETS={
+  notes(){const q=C.rems.notes;
+    return head('Reminders of your notes','Paperlight picks a short note and a time you cannot predict.')+remHTML('notes','Remind me of my notes','Every note has its turn before one comes back',q.on)+
+    (q.on?`<div class="dy-pick"><label>From<select class="sel" data-nr="from">${opts(q.from,TIMES.filter(t=>t<q.to).map(t=>[t,t]))}</select></label><label>Until<select class="sel" data-nr="to">${opts(q.to,TIMES.filter(t=>t>q.from).map(t=>[t,t]))}</select></label><label>How often<select class="sel" data-nr="per">${opts(q.per,[[1,'1 a day'],[2,'2 a day'],[3,'3 a day']])}</select></label></div>${window.PLNotes.count()?'':'<p class="hint">You have no notes yet. Write one, and the reminders start.</p>'}`:'')},
   water(){const r=C.rem,T=remTimes();
     return head('Water','How much you need depends on your body, the heat and how much you train, so set your own goal.')+
     `${step('dyGoal','Daily goal in ml',C.goal,250,'numeric')}${step('dyGlass','Your glass in ml',C.glass,50,'numeric')}
@@ -292,6 +297,7 @@ function keepTyped(){const g=$('#dyGoal').value,c=$('#dyGlass').value;fill();$('
 function refill(){if(view==='water')return keepTyped();const y=body.scrollTop;fill();body.scrollTop=y}
 for(const el of [page,sheet])el.addEventListener('click',e=>{const t=e.target.closest('[data-dy]');if(t&&!t.disabled&&ready)DO[t.dataset.dy](t.dataset.v,t)});
 sheet.addEventListener('change',e=>{const r=e.target.dataset.rem;if(r){C.rem[r]=r==='every'?Number(e.target.value):e.target.value;saveC();keepTyped()}
+  else if(e.target.dataset.nr){const k=e.target.dataset.nr;C.rems.notes[k]=k==='per'?Number(e.target.value):e.target.value;saveC();refill()}
   else if(e.target.dataset.at){C.rems[e.target.dataset.at].time=e.target.value;saveC()}});
 sheet.addEventListener('submit',e=>{e.preventDefault();const f=e.target,i=f.querySelector('input');
   if(f.id==='dyExForm'){const n=addName(C.exercises,i.value,'exercise');if(n)open('ex',n)}
@@ -318,10 +324,12 @@ function clock(){tick();const k=today();if(k!==shownDay){shownDay=k;sel=null;syn
 setInterval(clock,15000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){tick();keepReading()}else{ticked=Date.now();clock();resumed()}});
 /* The app calls this when the user comes back from the phone's settings. */
-function resumed(){phoneSeen=null;if(['water','plan','skinedit'].includes(view)&&sheet.classList.contains('on'))refill();paint()}
+function resumed(){phoneSeen=null;if(['water','plan','skinedit','notes'].includes(view)&&sheet.classList.contains('on'))refill();paint()}
 window.plRemindersChanged=resumed;
-/* Tapping a reminder opens Today. */
-window.plOpenToday=async()=>{await loaded;if(R.open)closeReader();closeSheets();sel=null;setView('day')};
+/* Tapping a reminder opens Today, and a short note's reminder shows that note. */
+window.plOpenToday=async id=>{await loaded;await window.PLNotes.loaded;if(R.open)closeReader();closeSheets();sel=null;setView('day');const [tag,note]=String(id||'').split('/');if(tag==='note')window.PLNotes.show(note)};
 const loaded=window.PL.ready.then(async()=>{for(const d of await DB.all('days'))days.set(d.id,{...blank(d.id),...d});sets=await DB.all('sets');ready=true;syncReminders();paint()});
-window.PLDaily={paint,loaded,today,facts,cur,nice,water:k=>drunk(k)/goalOn(k),glass:()=>C.glass,litres,progress,logged:()=>[...new Set([...days.keys(),...sets.map(s=>s.day)])]};
+/* The settings of the reminders of short notes. noteRem(true) switches them on and opens them. */
+function noteRem(on){if(on){open('notes');if(!C.rems.notes.on)DO.rem('notes')}return C.rems.notes}
+window.PLDaily={paint,open,sync:syncReminders,noteRem,loaded,today,facts,cur,nice,water:k=>drunk(k)/goalOn(k),glass:()=>C.glass,litres,progress,logged:()=>[...new Set([...days.keys(),...sets.map(s=>s.day)])]};
 }
