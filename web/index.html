@@ -186,7 +186,7 @@ body.dragging .drop{border-color:var(--acc);color:var(--acc)}
     <div>
       <h3>Your books, on your phone, the way an e-reader shows them.</h3>
       <p>Add PDF books and they stay on this device. Each one opens where you left off, with your page colour, brightness, warmth and text size already set.</p>
-      <div class="acts"><button class="btn" data-act="add"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add PDF books</button><button class="btn ghost" data-act="sample">Try the guide book</button></div>
+      <div class="acts"><button class="btn" data-act="add"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add PDF books</button><button class="btn ghost" data-lb="home">Find free books</button><button class="btn ghost" data-act="sample">Try the guide book</button></div>
       <div class="drop">Or drop PDF files anywhere on this page</div>
     </div>
     <div class="dev" aria-hidden="true"><div class="scr"><div class="rib"></div><h4>Chapter 3</h4><p>The lamp was low and the house was quiet, and she turned the page without looking up. Outside, the rain kept time against the glass, patient as a clock.</p><p>Somewhere a door closed. She read on.</p><span class="pf">Page 41 of 312 · 13%</span></div><div class="dsw"><i style="background:#fff"></i><i style="background:#f4e8cc"></i><i style="background:#d6ead4"></i><i style="background:#000"></i></div></div>
@@ -346,11 +346,14 @@ body.dragging .drop{border-color:var(--acc);color:var(--acc)}
 <script>if(!window.pdfjsLib){window.__plCdn=1;document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"><\/script>')}</script>
 <script src="reader.js"></script>
 <link rel="stylesheet" href="stories.css">
+<link rel="stylesheet" href="library.css">
 <link rel="stylesheet" href="ask.css">
 <link rel="stylesheet" href="daily.css">
 <link rel="stylesheet" href="garden.css">
 <link rel="stylesheet" href="challenge.css">
 <link rel="stylesheet" href="glim.css">
+<script src="epub.js"></script>
+<script src="library.js"></script>
 <script src="ai.js"></script>
 <script src="storyart.js"></script>
 <script src="stories.js"></script>

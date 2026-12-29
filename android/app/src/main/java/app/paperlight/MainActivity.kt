@@ -31,6 +31,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
+import app.paperlight.library.FreeLibraries
 import app.paperlight.limits.LimitsBridge
 import app.paperlight.limits.LimitsService
 import app.paperlight.today.Reminders
@@ -146,8 +147,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private inner class PageClient(private val assets: WebViewAssetLoader) : WebViewClient() {
-        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-            assets.shouldInterceptRequest(request.url)
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+            val path = request.url.encodedPath.orEmpty()
+            if (request.url.host == HOST && path.startsWith("/library/")) return FreeLibraries.open(path)
+            return assets.shouldInterceptRequest(request.url)
+        }
 
         // Only the bundled page may run in here, because it can reach the phone through PLNative.
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {

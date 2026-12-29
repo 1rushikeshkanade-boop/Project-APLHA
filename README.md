@@ -4,7 +4,7 @@ A PDF reader for the phone that can turn a chapter into a short illustrated stor
 
 | Folder | What it holds |
 |---|---|
-| `web/` | The app's page. No build step: `index.html`, `reader.js` (library, subject shelves, reading), `ai.js` (key, models, the one request function), `stories.js` (chapter stories and the player), `ask.js` (questions and idea animations), `storyart.js` (cut-paper drawings), `daily.js` (the Today page), `garden.js`, `flowers.js` and `art/` (the garden), `glim.js` (the character), `challenge.js` (friend challenges) |
+| `web/` | The app's page. No build step: `index.html`, `reader.js` (library, subject shelves, reading), `ai.js` (key, models, the one request function), `stories.js` (chapter stories and the player), `ask.js` (questions and idea animations), `storyart.js` (cut-paper drawings), `daily.js` (the Today page), `garden.js`, `flowers.js` and `art/` (the garden), `glim.js` (the character), `challenge.js` (friend challenges), `library.js` and `epub.js` (free libraries) |
 | `android/` | The Android app around the page, with daily time limits for social apps. See its README |
 | `tests/` | Browser tests and the test plan |
 | `tools/` | `art/` renders the pictures. The rest bundles Anthropic's official SDK into `web/anthropic.min.js` |
@@ -16,6 +16,17 @@ A PDF reader for the phone that can turn a chapter into a short illustrated stor
 3. `StoryArt.read` turns each picture line into a scene and fills in whatever the model left out. `storyart.js` draws and animates the scenes. The finished story is kept on the phone, so opening it again makes no request.
 
 The key is kept by the Android app's secure storage (`PLNative.secretSet` / `secretGet`), or in the browser's storage when there is no app around the page. Never commit a key. Model names and prices are at the top of `web/ai.js`.
+
+## How the Free library works
+
+The reader searches two libraries that give books away and downloads what they choose. Paperlight has no server and hosts no books.
+
+1. The search runs on the phone, in `web/free/gutenberg.txt` (classics) and `web/free/oapen.txt` (open access books). These are the libraries' own lists, shortened by `tools/library/build.py`. Run it again now and then for new books. Neither library is asked anything during a search: Gutenberg blocks automated searches, and OAPEN's search interface is closed to the public.
+2. **Copyright.** Gutenberg checks United States law only. The list therefore keeps a classic only when everyone Gutenberg names on it (author, translator, editor) died by 1945, which covers India (60 years) and countries with up to 80. Books with an unknown date are left out. From OAPEN only books with a Creative Commons licence are listed.
+3. A download goes through the Android app (`library/FreeLibraries.kt`), because the libraries don't let web pages read their files. The page asks for `library/gutenberg/<number>` or `library/oapen/<file>`; no other address can be reached. `PLNative.libraries()` tells the page that this exists.
+4. OAPEN hands over a PDF, which is kept as it is. Gutenberg hands over an EPUB. `epub.js` cleans it, lets the browser lay it out in pages for a phone, and writes a PDF with chapters, so stories, Ask, notes and search work as with any other book.
+
+Users download from the library themselves. Before charging money for the app, read [Project Gutenberg's licence](https://www.gutenberg.org/policy/license.html) on the use of its name.
 
 ## How Ask works
 

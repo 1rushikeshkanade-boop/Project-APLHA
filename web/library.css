@@ -1,0 +1,14 @@
+/* The Free library tab. Built from the shared classes; only what they lack is here. */
+.lb-find{margin:0 0 12px}
+.lb-row{align-items:flex-start}
+.lb-row>span:first-child{flex:1}
+.lb-row b{display:block;font-weight:600;overflow-wrap:anywhere}
+.lb-row small{display:block;color:var(--mute);font-size:14px}
+.lb-tag{flex:none;color:var(--acc);font-size:13px;font-weight:600}
+.lb-about{margin:14px 0;font-size:16px}
+#menuBody .lb-wait{margin:14px 0}
+#menuBody .lb-wait .bar{height:8px;border-radius:4px;margin:8px 0 12px}
+.lb-more{margin-top:12px}
+.lb-link{display:inline-block;color:var(--acc);font-weight:600;padding:10px 0;overflow-wrap:anywhere}
+.lb-subj{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0;margin:14px 0}
+.lb-subj .chip{flex:none}

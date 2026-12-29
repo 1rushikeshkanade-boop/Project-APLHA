@@ -6,6 +6,7 @@ Shows `web/` across the whole screen, closes social apps when their daily time i
 |---|---|
 | `MainActivity` | The full-screen page, including behind the camera; opens PDFs from other apps |
 | `PageBridge` | `window.PLNative`: brightness, bar colours, keep awake, encrypted secrets, reminders, app times |
+| `library/FreeLibraries` | Fetches a chosen book from Project Gutenberg or OAPEN for the page, and nothing else |
 | `limits/LimitsService` | Runs while an app has a limit; checks which app is open and covers it at the limit |
 | `limits/UsageToday`, `UsageTally` | Time used today, added up from Android's own usage record |
 | `limits/LimitsBridge` | `window.PLLimits`, used by `web/limits.js` |
@@ -40,6 +41,7 @@ Before publishing on Google Play, declare usage access and the special-use foreg
 | Which reminder is next, weekdays, late alarms, task done | `./gradlew :app:testReleaseUnitTest` |
 | A reminder with Paperlight closed, tapping it, none after the goal | `tests/phone_test.py` |
 | App times, reminder permission | `./gradlew :app:connectedDebugAndroidTest` with the stand-in installed (takes 2 minutes) |
+| Free library: which addresses can be reached, redirects | `./gradlew :app:testReleaseUnitTest` |
 | Limits screen | `tests/limits.test.cjs` in the repository root |
 | The page inside the app (the emulator's WebView crashes without KVM), real Instagram, battery use, phone makers that stop background apps | Only on a real phone |
 

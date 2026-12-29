@@ -22,6 +22,9 @@ class PageBridge(private val activity: MainActivity) {
 
     @JavascriptInterface fun secretGet(name: String): String = secrets.get(name)
 
+    /** The page may offer downloads from the free libraries; see library/FreeLibraries. */
+    @JavascriptInterface fun libraries(): Boolean = true
+
     // ---- For the Today page
 
     @JavascriptInterface fun setReminders(json: String) = reminders.set(json)
