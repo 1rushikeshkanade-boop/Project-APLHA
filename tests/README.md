@@ -19,8 +19,11 @@ Run with `cd tests && npm install && npx playwright install chromium && npm test
 | Subjects | A book disappears from the library | Browser, real database | Add, move, rename, remove, restart |
 | Update from stage 1 | Books or stories lost | Browser, real database | Upgrade from database version 2 |
 | Today: water | Wrong total, or lost at midnight | Browser, set clock | Adding, undo, deleting, goal, earlier days, new day, restart |
-| Today: reminders | Nagging, or none at all | Browser with a stand-in for the app | Times, ranges past midnight, stop at the goal, permission refused, changes, tapping one |
+| Today: reminders | Nagging, or none at all | Browser with a stand-in for the app | Water every 30 minutes, workout by weekday, skincare, ranges past midnight, quiet once done, permissions, tapping one |
+| Today: finished tasks | Garden or challenge pays wrongly | Browser | The event and facts after each change, undo, a changed plan |
 | Today: gym | Wrong current or best set | Browser | Sets, 62,5 typed with a comma, body weight, limits, chart, removing an exercise keeps its sets |
+| Today: weekly plan | Wrong routine on a day, logs lost | Browser, set clock | A routine per weekday, a week passing, order, shared, changed and deleted routines, a log from version 1.2 |
+| Today: goals | A goal that is too heavy or never moves | Browser, set clock | Next goal after each kind of workout, never above the target, light weights, body weight, target set and removed |
 | Today: skincare and body | History changes by itself | Browser | Ticks per day, edited steps, measurements, photos made smaller |
 | Today: time | Minutes lost or counted twice | Browser, set clock | Timer over a restart and midnight, forgotten timer, by hand, reading, phone apps with and without access |
 | Today: privacy | Personal data leaves the phone | Browser, counts requests | No request at all, script in names shown as plain text |

@@ -27,17 +27,23 @@ The key is kept by the Android app's secure storage (`PLNative.secretSet` / `sec
 
 ## How Today works
 
-`daily.js` keeps everything on the phone and makes no network request. It has three stores in the page's database: `days` (one record per calendar day: drinks, skincare steps, body measurements, time), `sets` (one record per gym set) and `photos` (progress photos, made smaller first). The goal, routines, exercise list and running timer are in `localStorage` under `pl.daily`.
+`daily.js` keeps everything on the phone and makes no network request. It has three stores in the page's database: `days` (one record per calendar day: drinks, skincare steps, body measurements, time), `sets` (one record per gym set) and `photos` (progress photos, made smaller first). The water goal, skincare steps, exercise list, weekly workout plan, targets and running timer are in `localStorage` under `pl.daily`.
+
+In the weekly plan, each weekday points to a routine, and a routine is a name with a list of exercises. The next goal for an exercise is worked out on the phone by `nextGoal` from the last workout's best set: one more rep, then more weight at the top of the rep range, up to the user's target.
 
 A few parts need the Android app, and the page hides or explains them when a function is missing:
 
 | Function | What it does |
 |---|---|
-| `PLNative.setReminders(json)` | Replaces all daily reminders. `{"items":[{"id","time":"09:00","title","text"}],"doneDay":"2026-12-29"}`. On `doneDay` the goal is reached, so nothing more is shown that day |
+| `PLNative.setReminders(json)` | Replaces all reminders. `{"items":[{"id","tag","time":"09:00","days":[1],"title","text","doneDay":"2026-12-29"}]}`. `days` are weekdays with Sunday as 0, and daily when missing. An item stays quiet on its `doneDay`, because its task is finished. A new notification replaces the one with the same `tag` |
+| `PLNative.exactState()` | `"on"` when reminders may be exact, otherwise `"ask"` |
+| `PLNative.askExact()` | Opens the "Alarms & reminders" setting |
 | `PLNative.reminderState()` | `"on"`, `"off"` or `"ask"` |
 | `PLNative.askReminders()` | Asks for the notification permission, or opens its settings |
 | `PLNative.usageDays(n)` | Time per app: `{"access":true,"days":[{"day","apps":[{"id","name","min"}]}]}` |
 | `PLNative.askUsage()` | Opens the usage access setting |
+
+Other parts of the page can follow what the user finishes: after each change `daily.js` sends a `pl-day` event with the day, and `PLDaily.facts(day)` returns `{water, workout, am, pm}`.
 
 The app calls `plOpenToday()` when a reminder is tapped and `plRemindersChanged()` when the user returns to it.
 

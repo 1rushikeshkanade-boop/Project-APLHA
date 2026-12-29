@@ -4,9 +4,9 @@ let env; before(async () => { env = await start() }); after(() => env.stop());
 
 /* Stands in for the Android app: remembers what the page asked for. */
 const app = () => {
-  window.app = { reminders: [], asked: 0, usage: 0, state: 'on', access: true };
+  window.app = { reminders: [], asked: 0, usage: 0, exact: 'ask', exactAsked: 0, state: 'on', access: true };
   window.PLNative = {
-    setReminders: j => window.app.reminders.push(JSON.parse(j)), reminderState: () => window.app.state, askReminders: () => window.app.asked++, askUsage: () => window.app.usage++,
+    setReminders: j => window.app.reminders.push(JSON.parse(j)), reminderState: () => window.app.state, askReminders: () => window.app.asked++, askUsage: () => window.app.usage++, exactState: () => window.app.exact, askExact: () => window.app.exactAsked++,
     usageDays: () => JSON.stringify({ access: window.app.access, days: window.app.access ? [
       { day: '2026-12-29', apps: [{ id: 'com.instagram.android', name: 'Instagram', min: 42 }, { id: 'x', name: '<b id=bad>YouTube</b>', min: 75 }] },
       { day: '2026-12-28', apps: [{ id: 'com.instagram.android', name: 'Instagram', min: 60 }] }] : [] })
@@ -56,17 +56,40 @@ run('a new day starts empty at local midnight without a restart, and yesterday c
 const last = p => p.evaluate(() => window.app.reminders.at(-1));
 run('reminders are off until switched on, then sent to the app and sent again after a restart', { init: app }, async (t, p) => {
   assert.deepEqual((await last(p)).items, []); await t.act('water'); await t.act('rem');
-  const r = await last(p); assert.deepEqual(r.items.map(i => i.time), ['09:00', '11:00', '13:00', '15:00', '17:00', '19:00', '21:00']); assert.equal(new Set(r.items.map(i => i.id)).size, 7); assert.equal(r.doneDay, '');
-  await t.restart(); assert.equal((await last(p)).items.length, 7); await t.act('water'); await t.act('rem'); assert.deepEqual((await last(p)).items, []);
+  const r = await last(p); assert.deepEqual(r.items.map(i => i.time), ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00']); assert.equal(new Set(r.items.map(i => i.id)).size, 13); assert.ok(r.items.every(i => i.doneDay === '' && i.tag === 'water'));
+  await t.restart(); assert.equal((await last(p)).items.length, 13); await t.act('water'); await t.act('rem'); assert.deepEqual((await last(p)).items, []);
 });
 run('times can be changed, also past midnight, without losing a goal that is being typed', { init: app }, async (t, p) => {
   await t.act('water'); await t.act('rem'); await p.fill('#dyGoal', '2750'); await p.selectOption('[data-rem=from]', '22:00'); await p.selectOption('[data-rem=to]', '02:00');
-  assert.deepEqual((await last(p)).items.map(i => i.time), ['22:00', '00:00', '02:00']); assert.match(await p.textContent('#daySheet'), /up to an hour late/); assert.equal(await p.inputValue('#dyGoal'), '2750');
+  assert.deepEqual((await last(p)).items.map(i => i.time), ['22:00', '23:00', '00:00', '01:00', '02:00']); assert.equal(await p.inputValue('#dyGoal'), '2750');
   await p.selectOption('[data-rem=to]', '22:00'); await p.selectOption('[data-rem=every]', '30'); assert.deepEqual((await last(p)).items.map(i => i.time), ['22:00']);
 });
+const quiet = async (p, id) => (await last(p)).items.find(i => i.id === id).doneDay;
 run('reminders stop for the day at the goal, and return after an undo or on the next day', { init: app }, async (t, p) => {
-  for (let i = 0; i < 4; i++) await t.act('drink', 500); assert.equal((await last(p)).doneDay, '2026-12-29'); await t.act('undo'); assert.equal((await last(p)).doneDay, '');
-  await t.act('drink', 500); await t.pass(86400); assert.equal((await last(p)).doneDay, '');
+  await t.act('water'); await t.act('rem'); await t.close(); for (let i = 0; i < 4; i++) await t.act('drink', 500); assert.equal(await quiet(p, 'water-1000'), '2026-12-29'); await t.act('undo'); assert.equal(await quiet(p, 'water-1000'), '');
+  await t.act('drink', 500); await t.pass(86400); assert.equal(await quiet(p, 'water-1000'), '');
+});
+run('water every 30 minutes, and the page sends nothing when nothing changed', { init: app }, async (t, p) => {
+  await t.act('water'); await t.act('rem'); await p.selectOption('[data-rem=every]', '30'); assert.equal((await last(p)).items.length, 25); const n = () => p.evaluate(() => window.app.reminders.length), a = await n(); await t.close(); await t.act('drink', 250); await t.act('undo'); assert.equal(await n(), a);
+});
+run('the workout reminder follows the weekly plan and is quiet once the workout is done', { init: app }, async (t, p) => {
+  await t.act('plan', null, 0); assert.equal(await p.locator('#daySheet [data-dy=rem]').count(), 0); await t.act('planday', 2); await t.act('newroutine', 'Pull'); await t.act('exin', 'Squat'); await t.act('exin', 'Deadlift'); await t.act('plan', null, 1); await t.act('rem', 'gym'); await p.selectOption('[data-at=gym]', '19:30');
+  const gym = async () => (await last(p)).items.filter(i => i.tag === 'gym'); assert.deepEqual(await gym(), [{ id: 'gym-2', tag: 'gym', time: '19:30', days: [2], title: 'Pull today', text: 'Squat, Deadlift', doneDay: '' }]);
+  await t.close(); await t.act('ex', 'Squat'); await save(t, p, '50', '8'); assert.equal((await gym())[0].doneDay, ''); await t.close(); await t.act('ex', 'Deadlift'); await save(t, p, '80', '5'); assert.equal((await gym())[0].doneDay, '2026-12-29'); await t.restart(); assert.equal((await gym())[0].doneDay, '2026-12-29');
+});
+run('skincare reminders come at their own time and are quiet once the steps are ticked', { init: app }, async (t, p) => {
+  await t.act('skinedit'); await t.act('rem', 'am'); await t.act('rem', 'pm'); await p.selectOption('[data-at=pm]', '22:00'); await t.close(); assert.deepEqual((await last(p)).items.map(i => [i.id, i.time, i.doneDay]), [['skin-am', '08:00', ''], ['skin-pm', '22:00', '']]);
+  await p.click('[data-dy=skin][data-p=pm][data-v=Cleanser]'); await p.click('[data-dy=skin][data-p=pm][data-v=Moisturiser]'); assert.equal(await quiet(p, 'skin-pm'), '2026-12-29'); assert.equal(await quiet(p, 'skin-am'), '');
+});
+run('reminders can be made exact, and say how late they can be until then', { init: app }, async (t, p) => {
+  await t.act('water'); await t.act('rem'); assert.match(await p.textContent('#daySheet'), /10 minutes late/); await t.act('exact'); assert.equal(await p.evaluate(() => window.app.exactAsked), 1);
+  await p.evaluate(() => { window.app.exact = 'on'; window.plRemindersChanged() }); assert.doesNotMatch(await p.textContent('#daySheet'), /late/);
+});
+run('other parts of the page hear about each change and can read what is finished', {}, async (t, p) => {
+  await p.evaluate(() => { window.heard = []; addEventListener('pl-day', e => window.heard.push([e.detail, JSON.stringify(window.PLDaily.facts(e.detail))])) }); const now = async () => (await p.evaluate(() => window.heard.at(-1)));
+  const is = o => ['2026-12-29', JSON.stringify({ water: false, workout: false, am: false, pm: false, ...o })]; for (let i = 0; i < 4; i++) await t.act('drink', 500); assert.deepEqual(await now(), is({ water: true })); await t.act('undo'); assert.deepEqual(await now(), is({}));
+  await t.act('gym'); await t.act('addex', 'Squat'); await save(t, p, '50', '8'); assert.deepEqual(await now(), is({ workout: true })); await t.act('delset'); assert.deepEqual(await now(), is({})); await save(t, p, '50', '8'); await t.close();
+  await t.act('plan'); await t.act('planday', 2); await t.act('newroutine', 'Pull'); await t.act('exin', 'Deadlift'); assert.equal(await p.evaluate(() => window.PLDaily.facts('2026-12-29').workout), true); assert.equal(await p.evaluate(() => window.PLDaily.facts('2026-12-20').workout), false);
 });
 run('a refused notification permission is explained and can be fixed', { init: app }, async (t, p) => {
   await p.evaluate(() => { window.app.state = 'ask' }); await t.act('water'); await t.act('rem'); assert.equal(await p.evaluate(() => window.app.asked), 1);
@@ -79,7 +102,7 @@ run('tapping a reminder opens Today, even from inside a book', { init: app }, as
   await p.evaluate(() => window.plOpenToday()); assert.equal(await p.isVisible('#v-day'), true); assert.equal(await p.isVisible('#reader'), false);
 });
 run('in a browser the page says that reminders and app times need the Android app', {}, async (t, p) => {
-  assert.match(await t.card('Time').textContent(), /Paperlight app for Android/); await t.act('water'); assert.equal(await p.isDisabled('[data-dy=rem]'), true); assert.match(await p.textContent('#daySheet'), /need the Paperlight app/);
+  assert.match(await t.card('Time').textContent(), /Paperlight app for Android/); await t.act('water'); assert.equal(await p.isDisabled('#daySheet [data-dy=rem]'), true); assert.match(await p.textContent('#daySheet'), /need the Paperlight app/);
 });
 
 /* ---------- gym ---------- */
@@ -87,7 +110,7 @@ const save = async (t, p, kg, reps) => { await p.fill('#dyKg', kg); await p.fill
 run('sets show the current and best weight and reps, and are kept', {}, async (t, p) => {
   await t.act('gym'); await t.act('addex', 'Bench press'); await save(t, p, '60', '8'); await save(t, p, '62,5', '5'); assert.match(await t.toast(), /New best/); await save(t, p, '60', '10');
   await t.pass(86400); await t.close(); await t.act('gym'); await t.act('ex', 'Bench press', 0); assert.equal(await p.inputValue('#dyKg'), '60'); await save(t, p, '60', '12');
-  assert.match(await p.textContent('.dy-two'), /Current60 kg × 12TodayBest62.5 kg × 5Yesterday/); await t.restart(); assert.match(await t.card('Gym').textContent(), /Bench press1 set60 kg × 12/);
+  assert.match(await p.textContent('.dy-two'), /Current60 kg × 12TodayBest62.5 kg × 5Yesterday/); await t.restart(); assert.match(await t.card('Gym').textContent(), /Bench press1 set, goal 62.5 kg × 660 kg × 12/);
   await t.act('ex', 'Bench press'); assert.equal(await p.locator('.dy-line').count(), 1); assert.match(await p.textContent('#daySheet'), /60 kg × 8, 62.5 kg × 5, 60 kg × 10/);
   await p.waitForTimeout(400); const b = await p.locator('.dy-line svg').boundingBox(); await p.mouse.move(b.x + 4, b.y + 60); assert.match(await p.textContent('.dy-line figcaption'), /29 Dec: 62.5 kg/);
 });
@@ -100,6 +123,41 @@ run('body weight exercises count reps, steppers work, and impossible numbers are
 run('a set can be deleted, and removing an exercise keeps its history', {}, async (t, p) => {
   await t.act('gym'); await t.act('addex', 'Squat'); await save(t, p, '80', '5'); await save(t, p, '90', '3'); await p.locator('[data-dy=delset]').nth(1).click(); assert.match(await p.textContent('.dy-two'), /Current80 kg × 5/);
   await t.act('delex'); await p.click('#dlgY'); await p.waitForSelector('[data-dy=addex][data-v=Squat]'); await p.fill('#dyEx', 'squat'); await t.act('addex', 'Squat'); assert.match(await p.textContent('.dy-two'), /80 kg × 5/);
+});
+
+/* ---------- weekly plan and goals ---------- 29 December 2026 is a Tuesday. */
+const goal = p => p.textContent('.dy-goal > div'), title = p => p.textContent('#dayBody section[aria-label=Gym] h2');
+run('each weekday shows its own routine with its exercises, ready to log, also after a restart', {}, async (t, p) => {
+  assert.match(await t.card('Gym').textContent(), /Plan a routine for each day/); await t.card('Gym').locator('.btn', { hasText: 'Plan my week' }).click(); assert.match(await p.textContent('#daySheet .dy-rows li'), /^Monday/);
+  await t.act('planday', 1); await t.act('newroutine', 'Push'); await t.act('exin', 'Bench press'); await p.fill('#dyPlanEx input', 'Cable fly'); await p.press('#dyPlanEx input', 'Enter'); await t.act('plan', null, 1);
+  await t.act('planday', 2); await p.fill('#dyRoutine input', 'Pull'); await p.press('#dyRoutine input', 'Enter'); await t.act('exin', 'Lat pulldown'); await t.act('exin', 'Barbell row'); await t.act('exup', 1); await t.act('plan', null, 1);
+  assert.match(await p.textContent('#daySheet'), /MondayBench press, Cable flyPush.*Tuesday, todayBarbell row, Lat pulldownPull.*WednesdayRest day/); await t.restart();
+  assert.equal(await title(p), 'Pull'); assert.deepEqual(await t.card('Gym').locator('[data-dy=ex] span').evaluateAll(L => L.map(e => e.firstChild.data)), ['Barbell row', 'Lat pulldown']);
+  await t.act('ex', 'Barbell row'); await save(t, p, '40', '10'); await t.close(); assert.match(await t.card('Gym').textContent(), /Barbell row1 set40 kg × 10/);
+  await t.pass(86400); assert.match(await t.card('Gym').textContent(), /Rest day/); await t.pass(5 * 86400); assert.equal(await title(p), 'Push'); await t.pass(86400); assert.equal(await title(p), 'Pull'); assert.match(await t.card('Gym').textContent(), /Barbell rowGoal 40 kg × 11Log/);
+});
+run('a routine can be shared by days, changed and deleted without losing sets', {}, async (t, p) => {
+  await t.act('plan'); await t.act('planday', 2); await t.act('newroutine', 'Legs'); await t.act('exin', 'Squat'); await t.act('plan', null, 1); await t.act('planday', 5); await p.locator('[data-dy=setday]', { hasText: 'Legs' }).click(); assert.match(await p.textContent('#daySheet'), /Also used on Tuesday/);
+  await p.fill('#dyPlanEx input', 'SQUAT'); await p.press('#dyPlanEx input', 'Enter'); assert.match(await t.toast(), /already in Legs/); await p.fill('#dyRoutine input', 'legs'); await p.press('#dyRoutine input', 'Enter'); assert.match(await t.toast(), /already have that routine/);
+  await t.act('exin', 'Leg press'); await t.close(); assert.match(await t.card('Gym').textContent(), /Squat.*Leg press/); await t.act('ex', 'Squat'); await save(t, p, '80', '5'); await t.act('delex'); assert.match(await p.textContent('#dlgT'), /weekly plan/); await p.click('#dlgY'); await p.waitForSelector('[data-dy=addex][data-v=Squat]'); await t.close();
+  await t.act('plan'); await t.act('planday', 2); assert.doesNotMatch(await p.textContent('#daySheet .ak-l'), /Squat/); await t.act('delroutine'); await p.click('#dlgY'); await p.waitForFunction(() => /RoutineRest day/i.test('Routine' + document.querySelector('#daySheet .chips').textContent) && !document.querySelector('[data-dy=delroutine]'));
+  await t.close(); assert.match(await t.card('Gym').textContent(), /Squat1 set80 kg × 5/); assert.equal(await p.evaluate(async () => (await window.PL.DB.all('sets')).length), 1);
+});
+run('the next goal is one more rep, then more weight, and stops at the target', {}, async (t, p) => {
+  const next = async (kg, reps) => { await t.pass(86400); await t.act('gym'); await p.click('#daySheet [data-dy=ex]'); await save(t, p, kg, reps); const g = await goal(p); await t.close(); return g };
+  await t.act('gym'); await t.act('addex', 'Squat'); assert.match(await goal(p), /Log a set first/); await save(t, p, '60', '10'); assert.match(await goal(p), /Next time60 kg × 11/); await t.close();
+  assert.match(await next('60', '9'), /Goal today60 kg × 11$/); assert.match(await next('60', '10'), /Next time60 kg × 11Goal reached/); assert.match(await next('60', '12'), /Next time62.5 kg × 8Goal reached/);
+  await t.act('gym'); await p.click('#daySheet [data-dy=ex]'); await t.act('target'); await p.fill('#dyKg', 'x'); await p.click('#dyTarget .btn'); assert.match(await t.toast(), /must be between/); await p.fill('#dyKg', '64'); await p.fill('#dyReps', '9'); await p.click('#dyTarget .btn');
+  assert.match(await p.textContent('.dy-goal'), /Target64 kg × 94 kg to go/); assert.match(await p.textContent('.dy-line'), /Target 64 kg/); await t.close();
+  assert.match(await next('62.5', '9'), /Next time64 kg × 6/); assert.match(await next('64', '9'), /Next time64 kg × 10Goal reached/); await t.act('gym'); await p.click('#daySheet [data-dy=ex]'); assert.match(await p.textContent('.dy-goal'), /Target reached/);
+  await t.act('target'); await t.act('deltarget'); assert.match(await p.textContent('.dy-goal'), /Set a target/);
+});
+run('small weights rise by 1 kg and body weight exercises by reps', {}, async (t, p) => {
+  await t.act('gym'); await t.act('addex', 'Lateral raise'); await save(t, p, '7.5', '12'); assert.match(await goal(p), /8.5 kg × 8/); await p.click('#daySheet [data-dy=gym]'); await t.act('addex', 'Push-up'); await save(t, p, '0', '20'); assert.match(await goal(p), /21 reps/);
+});
+run('a gym log from version 1.2 is kept and gets goals', {}, async (t, p) => {
+  await p.evaluate(async () => { localStorage.setItem('pl.daily', JSON.stringify({ goal: 2500, exercises: ['Deadlift'] })); await window.PL.DB.put('sets', { id: 's1', ex: 'Deadlift', day: '2026-12-28', kg: 100, reps: 5, t: 1 }) }); await t.restart();
+  assert.match(await big(p), /2.5 L/); await t.act('gym'); await t.act('ex', 'Deadlift'); assert.match(await p.textContent('#daySheet'), /Current100 kg × 5.*Goal today100 kg × 6/); await t.close(); await t.act('plan'); await t.act('planday', 2); await t.act('newroutine', 'Back'); assert.equal(await p.locator('[data-dy=exin][data-v=Deadlift]').count(), 1);
 });
 
 /* ---------- skincare and body ---------- */
@@ -154,7 +212,7 @@ run('an app without the new functions, or with a broken answer, does not break T
 
 /* ---------- names, data and layout ---------- */
 run('names typed by the user are shown as plain text', {}, async (t, p) => {
-  const evil = '"><img src=x onerror=boom()>'; await t.act('gym'); await p.fill('#dyEx', evil); await p.press('#dyEx', 'Enter'); await save(t, p, '20', '5'); await t.close(); await t.act('time'); await p.fill('#dyAct input', evil); await p.press('#dyAct input', 'Enter'); await t.close();
+  const evil = '"><img src=x onerror=boom()>'; await t.act('plan'); await t.act('planday', 2); await p.fill('#dyRoutine input', evil.slice(0, 30)); await p.press('#dyRoutine input', 'Enter'); await t.close(); assert.equal(await title(p), evil.slice(0, 30)); await t.act('gym'); await p.fill('#dyEx', evil); await p.press('#dyEx', 'Enter'); await save(t, p, '20', '5'); await t.close(); await t.act('time'); await p.fill('#dyAct input', evil); await p.press('#dyAct input', 'Enter'); await t.close();
   assert.equal(await p.locator('#dayBody img').count(), 0); assert.match(await t.card('Gym').textContent(), /<img src=x/); await t.card('Gym').locator('[data-dy=ex]').click(); assert.equal(await p.textContent('#daySheet .cv-h'), evil);
 });
 test('books, stories and answers from stage 2 survive the update', async () => { const t = await phone(env); try {
@@ -163,17 +221,17 @@ test('books, stories and answers from stage 2 survive the update', async () => {
   await p.goto(env.url + '/'); await p.evaluate(() => window.PLDaily.loaded); await p.click('#nav [data-view=day]'); await p.click('[data-dy=drink]'); await p.waitForTimeout(100); await p.reload(); await p.evaluate(() => window.PLDaily.loaded);
   assert.deepEqual(await p.evaluate(async () => { const o = []; for (const n of ['books', 'files', 'stories', 'answers', 'days']) o.push((await window.PL.DB.all(n)).length); return o }), [1, 1, 1, 1, 1]) } finally { await t.done() } });
 run('Back goes from an exercise to the list, then closes the sheet, then goes home', {}, async (t, p) => {
-  const back = () => p.evaluate(() => window.plBack()); await t.act('gym'); await t.act('addex', 'Squat'); await back(); assert.equal(await p.textContent('#daySheet .cv-h'), 'Gym'); await back(); assert.equal(await p.locator('.sheetp.on').count(), 0); await back(); assert.equal(await p.isVisible('#v-home'), true); assert.equal(await back(), false);
+  const back = () => p.evaluate(() => window.plBack()); await t.act('gym'); await t.act('addex', 'Squat'); await t.act('target'); await back(); assert.equal(await p.textContent('#daySheet .cv-h'), 'Squat'); await back(); assert.equal(await p.textContent('#daySheet .cv-h'), 'Gym'); await back(); assert.equal(await p.locator('.sheetp.on').count(), 0); await back(); assert.equal(await p.isVisible('#v-home'), true); assert.equal(await back(), false);
 });
 const SHEETS = ['water', 'gym', 'ex', 'skinedit', 'body', 'time', 'addtime'];
 for (const size of [{ width: 320, height: 568 }, { width: 412, height: 915 }, { width: 915, height: 412 }]) run(`Today and its sheets fit a ${size.width} by ${size.height} screen, with buttons big enough to tap`, { size, init: app }, async (t, p) => {
   const check = async (root, name) => { const r = await p.evaluate(s => { const b = document.querySelector(s); return { wide: Math.max(document.documentElement.scrollWidth - innerWidth, b.scrollWidth - b.clientWidth), small: [...b.querySelectorAll('button:not(.tg),select,input:not([type=file])')].map(e => { const q = e.getBoundingClientRect(); return [e.textContent || e.id, q.width, q.height] }).filter(([, w, h]) => h < 40 || w < 36) } }, root); assert.ok(r.wide <= 0, `${name} is ${r.wide} too wide`); assert.deepEqual(r.small, [], name) };
-  await t.act('gym'); await t.act('addex', 'Incline dumbbell press'); await save(t, p, '102.5', '12'); await t.close(); await t.act('drink', 250); await t.act('start', 'Building'); await check('#dayBody', 'Today');
-  for (const s of SHEETS) { await p.locator(`#dayBody [data-dy=${s}]`).first().click(); if (s === 'water') await t.act('rem'); await p.waitForTimeout(400); await check('#daySheet .sbody', s); const b = await p.locator('#daySheet').boundingBox(); assert.ok(b.y >= 0 && b.y + b.height <= size.height + 1, s); await t.close() }
+  await t.act('gym'); await t.act('addex', 'Incline dumbbell press'); await save(t, p, '102.5', '12'); await t.act('target'); await check('#daySheet .sbody', 'target'); await p.click('#dyTarget .btn'); await t.close(); await t.act('plan'); await check('#daySheet .sbody', 'plan'); await t.act('planday', 2); await t.act('newroutine', 'Upper body'); await t.act('exin', 'Incline dumbbell press'); await t.act('exin', 'Romanian deadlift'); await check('#daySheet .sbody', 'planday'); await t.close(); await t.act('drink', 250); await t.act('start', 'Building'); await check('#dayBody', 'Today');
+  for (const s of SHEETS) { await p.locator(`#dayBody [data-dy=${s}]`).first().click(); if (s === 'water') await t.act('rem'); if (s === 'skinedit') await t.act('rem', 'am'); await p.waitForTimeout(400); await check('#daySheet .sbody', s); const b = await p.locator('#daySheet').boundingBox(); assert.ok(b.y >= 0 && b.y + b.height <= size.height + 1, s); await t.close() }
 });
 for (const colorScheme of ['light', 'dark']) run(`text on Today can be read in the ${colorScheme} look, on dry and wet paper`, { opts: { colorScheme }, init: app }, async (t, p) => {
   const low = () => p.evaluate(() => { const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), rgb = v => { c.clearRect(0, 0, 1, 1); c.fillStyle = v; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data] }, lum = v => { const [r, g, b] = v.map(x => (x /= 255) <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b }, out = [], wet = rgb(getComputedStyle(document.querySelector('.dy-water .fill')).backgroundColor);
     for (const e of document.querySelectorAll('#dayBody *,#daySheet.on *')) { if (!e.offsetParent || e.closest('[disabled]') || ![...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())) continue; let b = e, bg; while (b && (bg = rgb(getComputedStyle(b).backgroundColor))[3] < 255) b = b.parentElement; const f = rgb(getComputedStyle(e).color); for (const g of [bg, ...(b && b.matches('.dy-water,body') && e.closest('.dy-water,.gl') ? [wet] : [])]) { const [x, y] = [lum(f), lum(g)].sort((m, n) => n - m), r = (x + .05) / (y + .05); if (r < 4.5) out.push([e.textContent.slice(0, 20), r.toFixed(2)]) } } return out });
-  await t.act('drink', 250); await t.act('skin'); await t.act('start', 'Building'); assert.deepEqual(await low(), []); for (const s of ['water', 'gym', 'body', 'time']) { await t.act(s); await p.waitForTimeout(400); assert.deepEqual(await low(), [], s); await t.close() }
+  await t.act('drink', 250); await t.act('skin'); await t.act('start', 'Building'); assert.deepEqual(await low(), []); await t.act('plan'); await t.act('planday', 2); await t.act('newroutine', 'Push'); await t.act('exin', 'Squat'); assert.deepEqual(await low(), [], 'planday'); await t.close(); await t.act('ex', 'Squat'); await save(t, p, '50', '8'); await t.act('target'); await p.click('#dyTarget .btn'); assert.deepEqual(await low(), [], 'ex'); await t.close(); assert.deepEqual(await low(), [], 'Today with a plan'); for (const s of ['water', 'gym', 'body', 'time']) { await t.act(s); await p.waitForTimeout(400); assert.deepEqual(await low(), [], s); await t.close() }
 });
 run('Today works with the keyboard and keeps its place', {}, async (t, p) => { await p.focus('[data-dy=drink]'); await p.keyboard.press('Enter'); await p.keyboard.press('Enter'); assert.match(await big(p), /^500 ml/); assert.equal(await p.evaluate(() => document.activeElement.dataset.dy), 'drink') });

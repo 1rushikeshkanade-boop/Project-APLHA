@@ -62,6 +62,14 @@
 .dy-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 16px}
 .dy-two>div{background:var(--card);border-radius:14px;padding:12px 14px}
 .dy-two small{display:block;font-size:13px;color:var(--mute)}.dy-two b{font:600 20px/1.4 Literata,Georgia,serif}
+.dy-goal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border:1.5px solid var(--mk);border-radius:14px;padding:12px 14px;margin:0 0 16px}
+.dy-goal small{display:block;font-size:13px;color:var(--mute)}.dy-goal b{display:block;font:600 20px/1.4 Literata,Georgia,serif}
+#daySheet .hint{margin:0 0 12px}
+#daySheet .mi.red{color:light-dark(#c62828,#ff8a80)}
+#daySheet .dy-pick{margin-bottom:12px}#daySheet .hint+.acts{margin:0 0 14px}
+#daySheet .chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.dy-rows .go{color:light-dark(#086d75,#4fbac3);font:600 14px/1 Inter,sans-serif}
+.dy-line .aim{stroke:var(--mute);stroke-width:1.5;stroke-dasharray:6 4}
 .dy-line{margin:0;touch-action:pan-y}
 .dy-line svg{display:block;width:100%}
 .dy-line path{fill:none}.dy-line .base{stroke:var(--line)}
