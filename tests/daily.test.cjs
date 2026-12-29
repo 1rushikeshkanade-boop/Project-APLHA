@@ -181,6 +181,12 @@ run('progress photos are made smaller, kept, and can be deleted; a broken file i
   await t.restart(); await t.act('body'); await p.waitForSelector('.dy-ph img'); await t.act('delphoto'); await p.click('#dlgY'); await p.waitForFunction(() => !document.querySelector('.dy-ph')); assert.equal(await p.evaluate(async () => (await window.PL.DB.all('photos')).length), 0);
 });
 
+run('a photo is saved even when the sheet is drawn again while the gallery is open, and the same photo can be picked twice', { at: '2026-12-29T23:59:50+05:30' }, async (t, p) => {
+  const file = { name: 'me.png', mimeType: 'image/png', buffer: png(30, 40) }, count = async n => { let have; for (let i = 0; i < 50 && have !== n; i++) { await p.waitForTimeout(60); have = await p.evaluate(async () => (await window.PL.DB.all('photos')).length) } assert.equal(have, n) };
+  await t.act('body'); await p.waitForTimeout(300); const open = p.waitForEvent('filechooser'); await t.act('photo'); const gallery = await open; await t.pass(30); await gallery.setFiles(file); await count(1);
+  await p.setInputFiles('#dyPhoto', file); await count(2);
+});
+
 /* ---------- time ---------- */
 run('a timer keeps running through a restart and adds up with time added by hand', {}, async (t, p) => {
   await t.act('start', 'Building'); await t.pass(1800); await t.restart(); await t.pass(1800); assert.match(await p.textContent('.dy-run'), /Building1 h/); await t.act('stop');

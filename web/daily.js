@@ -158,6 +158,9 @@ function paint(){if(!ready||$('#v-day').hidden)return;const k=cur(),a=document.a
 /* ---------- the sheet ---------- */
 const sheet=document.createElement('section');sheet.className='sheetp';sheet.id='daySheet';sheet.setAttribute('aria-label','Log');sheet.innerHTML='<div class="grab"></div><div class="sbody"></div>';document.body.append(sheet);
 const body=sheet.querySelector('.sbody');
+/* Outside the part that is drawn again, so a photo is not lost when that happens while the gallery is open. */
+const picker=Object.assign(document.createElement('input'),{type:'file',id:'dyPhoto',accept:'image/*',hidden:true});sheet.append(picker);
+picker.addEventListener('change',()=>{const f=picker.files[0];picker.value='';if(f)addPhoto(f)});
 let view='',arg='',range=1,photoList=[];
 function open(v,a=''){view=v;arg=a;fill();body.scrollTop=0;if(!sheet.classList.contains('on'))openSheet('daySheet')}
 const head=(t,s)=>`<div class="cv-h">${esc(t)}</div>${s?`<p class="cv-s">${s}</p>`:''}`;
@@ -213,7 +216,7 @@ const SHEETS={
   body(){const b=day(cur()).body,W=history('weight');
     return head('Body',when()||'Measure at the same time of day to compare fairly.')+`<form id="dyBody"><div class="dy-grid">${FIELDS.map(([f,n,u])=>{const H=history(f),l=H[H.length-1];return `<label>${n} in ${u}<input data-f="${f}" inputmode="decimal" autocomplete="off" maxlength="6" value="${b[f]??''}" placeholder="${l?trim(l.v):''}"></label>`}).join('')}</div><div class="acts"><button class="btn cv-go">Save</button></div></form>
     ${W.length>1?`<div class="lab">Weight</div>${line(W.slice(-90),'kg','Weight')}`:''}
-    <div class="lab">Progress photos</div><p class="note">Photos stay in Paperlight on this phone. Pick one from your gallery.</p><div class="acts">${btn('photo','Add a photo',{cls:'btn ghost'})}<input type="file" id="dyPhoto" accept="image/*" hidden></div>
+    <div class="lab">Progress photos</div><p class="note">Photos stay in Paperlight on this phone. Pick one from your gallery.</p><div class="acts">${btn('photo','Add a photo',{cls:'btn ghost'})}</div>
     ${photoList.length?`<div class="dy-ph">${photoList.map((p,i)=>`<figure><img src="${esc(p.img)}" alt="Progress photo, ${esc(short(p.day))}"><figcaption>${i===0?'Latest, ':i===photoList.length-1?'First, ':''}${esc(short(p.day))}${btn('delphoto',X,{cls:'',v:p.id,aria:'Delete photo from '+short(p.day)})}</figcaption></figure>`).join('')}</div>`:''}
     ${W.length?`<div class="lab">Logged weights</div>${[...W].reverse().slice(0,14).map(p=>`<div class="ak-l"><span>${esc(nice(p.day))}</span><b>${trim(p.v)} kg</b></div>`).join('')}`:''}`},
   time(){const K=range===7?lastDays(7,cur()):[cur()],L=totals(K),B=day(cur()).time;
@@ -272,7 +275,7 @@ const DO={
   async delroutine(){const r=routineOn(Number(arg));if(!await ask(`Delete the ${r.name} routine? Its days become rest days. Your logged sets are kept.`,'Delete'))return;C.routines=C.routines.filter(x=>x!==r);C.week=C.week.map(x=>x===r.id?null:x);replan()},
   skin(v,t){const p=t.dataset.p;change(cur(),d=>{d.skin[p]=d.skin[p].includes(v)?d.skin[p].filter(x=>x!==v):[...d.skin[p],v];skinDone(d)});paint()},
   delstep(v){C[v.slice(0,2)].splice(Number(v.slice(2)),1);saveC();if(days.has(today()))change(today(),skinDone);both()},
-  photo(){$('#dyPhoto').click()},
+  photo(){picker.click()},
   async delphoto(v){if(await ask('Delete this photo?','Delete')){await DB.del('photos',v);loadPhotos()}},
   start(v){C.timer={a:v,start:Date.now()};saveC();keepReading();paint()},
   stop(){if(running()>LONG){open('addtime',{timer:true,min:running()});return}stopTimer();paint()},
@@ -289,8 +292,7 @@ function keepTyped(){const g=$('#dyGoal').value,c=$('#dyGlass').value;fill();$('
 function refill(){if(view==='water')return keepTyped();const y=body.scrollTop;fill();body.scrollTop=y}
 for(const el of [page,sheet])el.addEventListener('click',e=>{const t=e.target.closest('[data-dy]');if(t&&!t.disabled&&ready)DO[t.dataset.dy](t.dataset.v,t)});
 sheet.addEventListener('change',e=>{const r=e.target.dataset.rem;if(r){C.rem[r]=r==='every'?Number(e.target.value):e.target.value;saveC();keepTyped()}
-  else if(e.target.dataset.at){C.rems[e.target.dataset.at].time=e.target.value;saveC()}
-  else if(e.target.id==='dyPhoto'&&e.target.files[0])addPhoto(e.target.files[0])});
+  else if(e.target.dataset.at){C.rems[e.target.dataset.at].time=e.target.value;saveC()}});
 sheet.addEventListener('submit',e=>{e.preventDefault();const f=e.target,i=f.querySelector('input');
   if(f.id==='dyExForm'){const n=addName(C.exercises,i.value,'exercise');if(n)open('ex',n)}
   else if(f.id==='dyPlanEx'){intoRoutine(i.value);body.querySelector('#dyPlanEx input').focus()}
