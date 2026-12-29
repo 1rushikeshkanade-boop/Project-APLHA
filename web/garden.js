@@ -104,7 +104,8 @@ function cellHTML(i,f){const {r,c,x,y}=spotOf(i),land=Math.floor(i/LAND)+1,where
 function placeAt(land,X,Y){const b=land.getBoundingClientRect(),u=b.width/11.4,base=Number(land.dataset.land)*LAND,by=new Map(inMonth(month).map(f=>[f.cell,f]));
   if(!plan){let hit=null;for(let n=0;n<LAND;n++){if(!by.has(base+n))continue;const s=spotOf(n),dx=X-b.left-b.width*s.x/100,dy=Y-b.top-b.height*s.y/100;if(Math.abs(dx)<u*.5&&dy<u*.2&&dy>-u*1.15&&(!hit||s.r+s.c>hit.z))hit={n,z:s.r+s.c}}if(hit)return base+hit.n}
   const dx=(X-b.left-b.width/2)/u*Math.SQRT2,dy=((Y-b.top)/b.height-.4062)*11.3*Math.SQRT2/.5774,c=Math.round((dy+dx+5)/2),r=Math.round((dy-dx+5)/2);
-  return c<0||r<0||c>=COLS||r>=6?-1:base+r*COLS+c}
+  /* While planting, a tap just past the edge still counts for the tile beside it. */
+  const m=plan?1:0;return c<-m||r<-m||c>=COLS+m||r>=6+m?-1:base+clamp(r,0,5)*COLS+clamp(c,0,COLS-1)}
 let focusCell=0;
 function paintGarden(){if(!ready||$('#v-garden').hidden)return;const M=months();if(!M.includes(month))month=thisMonth();const i=M.indexOf(month),L=inMonth(month),lands=landsOf(month),rows=lands*6,by=new Map(L.map(f=>[f.cell,f])),had=page.contains(document.activeElement)?document.activeElement.dataset:null;
   focusCell=clamp(focusCell,0,rows*COLS-1);

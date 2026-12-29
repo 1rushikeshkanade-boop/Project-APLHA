@@ -61,7 +61,7 @@
 @keyframes glLand{0%{transform:scale(1.120,.84)}50%{transform:scale(.95,1.070)}100%{transform:none}}
 @keyframes glShade{from{transform:scale(.2);opacity:0}}
 /* Glim's place on Today, under the garden's sky. The light around Glim grows with every task. */
-#glimHome{position:relative;display:grid;grid-template-columns:124px minmax(0,1fr);gap:8px;align-items:end;min-height:168px;margin:0;padding:4px 0 0;color:#fff}
+#glimHome{position:relative;display:grid;grid-template-columns:124px minmax(0,1fr);gap:8px;align-items:end;min-height:168px;margin:0;padding:4px 4px 0 0;color:#fff}
 #glimHome::before{content:"";position:absolute;left:-74px;top:-44px;width:272px;height:272px;border-radius:50%;background:radial-gradient(circle,#ffe27a,#ffd35a88 38%,#ffd35a00 68%);opacity:calc(var(--glow,.25)*.95);pointer-events:none}
 .gl-me{align-self:end}.gl-me{position:relative}.gl-me .glim{width:124px}
 .gl-me:focus-visible{outline-color:#fff;outline-offset:-3px;border-radius:12px}

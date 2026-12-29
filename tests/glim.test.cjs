@@ -57,7 +57,7 @@ run('Back and Escape close a celebration and the coins are kept, also when the a
 });
 run('two at once come one after the other, and all four end with a dance once', {}, async (t, p) => {
   await t.skin('am'); await t.skin('pm'); assert.match(await t.party(), /Morning/); await p.keyboard.press('Escape'); await p.waitForTimeout(50); assert.match(await t.party(), /Evening/); assert.equal(await p.textContent('.ch-purse'), '5'); await p.keyboard.press('Escape');
-  await t.drink(4); await p.keyboard.press('Escape'); await t.gym(); await p.keyboard.press('Escape'); await p.waitForTimeout(50); assert.match(await t.party(), /Everything done/); assert.equal(await p.locator('#cheer .a-dance').count(), 1); await p.click('[data-gl=collect]'); await t.over();
+  await t.drink(4); await p.keyboard.press('Escape'); await t.gym(); await p.keyboard.press('Escape'); await p.waitForTimeout(50); assert.match(await t.party(), /Golden flower won/); assert.equal(await p.locator('#cheer .a-dance').count(), 1); await p.click('[data-gl=collect]'); await t.over();
   await p.evaluate(() => window.PL.closeSheets()); await t.tap('[data-dy=undo]'); await t.drink(); await p.waitForTimeout(100); assert.equal(await t.party(), ''); assert.match(await t.me(), /m-(wow|sip)/);
 });
 run('days in a row wait for today, and end after a missed day', {}, async (t, p) => {
