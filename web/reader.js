@@ -414,7 +414,7 @@ addEventListener('keydown',e=>{if(!R.open||(window.PLStories&&window.PLStories.p
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(R.open){const f=curFrac();R.cache.clear();R.frac=f;render(0)}},180)});
 
 /* ---------- what ai.js, stories.js and ask.js may use ---------- */
-window.PL={$,esc,clamp,toast,ask,nat,NAT,DB,R,LS,go,wake,pageText,openSheet,closeSheets,paintNav,isScience,setView,openBook,books:()=>books,closeReader,closeChrome:()=>rd.classList.remove('ui'),renderLibrary,setMode(m){if(S.mode!==m){S.mode=m;saveS()}}};
+window.PL={$,esc,clamp,toast,ask,nat,NAT,DB,R,LS,go,wake,pageText,openSheet,closeSheets,paintNav,isScience,setView,closeReader,openBook,renderLibrary,books:()=>books,setMode(m){if(S.mode!==m){S.mode=m;saveS()}},closeChrome:()=>rd.classList.remove('ui')};
 
 /* ---------- start ---------- */
 const ready=window.PL.ready=(async()=>{await DB.open();books=await DB.all();})();
