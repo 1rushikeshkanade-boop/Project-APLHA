@@ -116,7 +116,13 @@ h2.sec button{font-size:14px;color:var(--acc);font-weight:600}
 
 <main id="v-day" class="wrap view" hidden>
   <h1 class="pg" id="dayTitle">Today</h1>
+  <div id="gardenSlot"></div>
   <div id="dayBody"></div>
+</main>
+
+<main id="v-garden" class="wrap view" hidden>
+  <h1 class="pg">Garden</h1>
+  <div id="gardenBody"></div>
 </main>
 
 <style>
@@ -147,6 +153,7 @@ h2.sec button{font-size:14px;color:var(--acc);font-weight:600}
   <button data-view="home" aria-current="page"><svg class="i" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-6h-5v6H4z"/></svg>Home</button>
   <button data-view="lib"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10.5 4h4v16h-4zM16 5.2l3.6-1 3.4 15.6-3.6.9z" transform="translate(-1 0)"/></svg>Library</button>
   <button data-view="day"><svg class="i" viewBox="0 0 24 24"><path d="M12 3.5c3.6 4.3 6 7.3 6 10.5a6 6 0 0 1-12 0c0-3.2 2.4-6.2 6-10.5z"/><path d="m9.3 14 2 2 3.5-3.7"/></svg>Today</button>
+  <button data-view="garden"><svg class="i" viewBox="0 0 24 24"><path d="M12 13v8M12 20c-1-3-3.5-4-6-4 .3 2.700 2.500 4.200 6 4zM12 20c1-3 3.500-4 6-4-.3 2.700-2.500 4.200-6 4z"/><circle cx="12" cy="8" r="1.800"/><path d="M12 6.200c-2-3.700 2-3.700 0 0M13.700 7.500c2.900-3 4.200.8 0 0M13 9.500c3.800 1.800.6 4.200 0 0M11 9.500c-.6 4.200-3.800 1.800 0 0M10.300 7.500c-4.200.8-2.900-3 0 0"/></svg>Garden</button>
   <button data-view="more"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</button>
 </nav>
 </div>
@@ -336,10 +343,13 @@ body.dragging .drop{border-color:var(--acc);color:var(--acc)}
 <link rel="stylesheet" href="stories.css">
 <link rel="stylesheet" href="ask.css">
 <link rel="stylesheet" href="daily.css">
+<link rel="stylesheet" href="garden.css">
 <script src="ai.js"></script>
 <script src="storyart.js"></script>
 <script src="stories.js"></script>
 <script src="ask.js"></script>
 <script src="daily.js"></script>
+<script src="flowers.js"></script>
+<script src="garden.js"></script>
 </body>
 </html>

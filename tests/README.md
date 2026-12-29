@@ -29,6 +29,11 @@ Run with `cd tests && npm install && npx playwright install chromium && npm test
 | Today: privacy | Personal data leaves the phone | Browser, counts requests | No request at all, script in names shown as plain text |
 | Today: layout | Cut off, unreachable, unreadable | Browser | 3 phone sizes, light and dark contrast, touch size, Back |
 | Update from stage 2 | Books, stories or answers lost | Browser, real database | Upgrade from database version 3 |
+| Garden: coins | Paid twice, or lost | Browser, real database | Undo and redo, restart, new day, earlier days, changed goal, logs from before the garden |
+| Garden: own and challenge tasks | A missed task disappears, endless coins | Browser, set clock | Daily and one-time tasks, limits, paid for the first 5 a day |
+| Garden: shop and planting | Charged without a flower, a flower overwritten | Browser | Cancel, taken place, too few coins, move, swap, full month, new year |
+| Garden: layout | Unreadable, unreachable | Browser | 3 phone sizes, light and dark contrast, keyboard, Back |
+| Update from before the garden | Books or logs lost | Browser, real database | Upgrade from database version 4 |
 
 ## Not covered here
 
