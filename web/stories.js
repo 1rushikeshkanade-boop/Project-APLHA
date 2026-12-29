@@ -86,7 +86,7 @@ let failed='';
 async function convert(c){if(job)return;const book=R.book,J=job={c,bookId:book.id,scenes:0,ctl:new AbortController()};failed='';paintSheet();onPage();
   try{
     const {text:chapter,words}=await chapterText(c);
-    if(words<120)throw new AIError('These pages have almost no text to read. They are probably scanned pictures, which Paperlight cannot convert yet.');
+    if(words<120)throw new AIError(book.photos?'Paperlight found almost no words in these photos. Take sharper photos of the pages and add the chapter again.':'These pages have almost no text to read. They are probably scanned pictures, which Paperlight cannot convert yet.');
     if(chapter.length>AI.MAX_CHARS)throw new AIError('That is too much for one story. Choose fewer pages, about one chapter.');
     const {raw,cost,model}=await AI.ask({noun:'story',system:SYSTEM,maxTokens:8000,effort:'low',signal:J.ctl.signal,
       content:`Book: ${book.title}${book.author?` by ${book.author}`:''}\nChapter: ${c.title}\n\n<chapter>\n${chapter}</chapter>\n\nMake the story of this chapter.`,
@@ -205,6 +205,6 @@ Your body burns food slowly with the air you breathe. You give out carbon dioxid
 for(const x of SAMPLE.scenes)x.page=0;
 
 window.PLStories={onPage,play,chapterHere,chapterText,paintTab,playing:()=>!box.hidden,back(){if(box.hidden)return false;stop();return true},onClose(){stop();target=null},
-  async forget(bookId){for(const [id,s] of saved)if(s.bookId===bookId){saved.delete(id);await DB.del('stories',id)}}};
+  async forget(bookId,from=0){for(const [id,s] of saved)if(s.bookId===bookId&&s.end>=from){saved.delete(id);await DB.del('stories',id)}}};
 paintSettings();
 }

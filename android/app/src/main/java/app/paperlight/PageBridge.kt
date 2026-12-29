@@ -22,6 +22,9 @@ class PageBridge(private val activity: MainActivity) {
 
     @JavascriptInterface fun secretGet(name: String): String = secrets.get(name)
 
+    /** Reads the words in a photo of a book page, then calls plPhotoText(id, json) in the page. */
+    @JavascriptInterface fun readPhoto(id: String, jpeg: String) = activity.readPhoto(id, jpeg)
+
     // ---- For the Today page
 
     @JavascriptInterface fun setReminders(json: String) = reminders.set(json)

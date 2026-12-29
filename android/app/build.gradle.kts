@@ -34,12 +34,20 @@ android {
     }
 
     buildTypes {
-        release { signingConfig = signingConfigs.findByName("release") }
+        release {
+            signingConfig = signingConfigs.findByName("release")
+            // Phones have ARM processors. Leaving out the emulator's types keeps the file small.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        }
         debug { applicationIdSuffix = ".debug" }
     }
 
     // The page in web/ is the single copy; it is packed into the app at build time.
     sourceSets["main"].assets.srcDir("../../web")
+    sourceSets["androidTest"].assets.srcDir("../../tests/fixtures/photos")
+
+    // Packed libraries make the file to download much smaller.
+    packaging { jniLibs { useLegacyPackaging = true } }
 
     buildFeatures { buildConfig = true }
     compileOptions {
@@ -54,6 +62,8 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.10.1")
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.webkit:webkit:1.14.0")
+    // Reads the words in photos of book pages, on the phone. The bundled kind works without internet or Play services.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

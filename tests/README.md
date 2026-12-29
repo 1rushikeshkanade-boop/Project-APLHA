@@ -17,6 +17,9 @@ Run with `cd tests && npm install && npx playwright install chromium && npm test
 | Questions | Wrong pages sent, answer misleading | Browser with mock AI | Page, chapter and whole-book contents; follow-up; "not from this book" note; repeated question is free |
 | Idea animations | Cannot be drawn, does not move, cut off | Browser | 9 moving pictures with odd labels, real movement, reduced motion, 3 phone sizes, loose formatting from a small model |
 | Science books | Formulas lost | Browser | Page picture is sent, readable size, about 1,700 tokens at most; scanned pages |
+| Paper books: reading | Wrong order, lost words, page numbers in the text | Browser, with what ML Kit really read from the pictures | Bent page, open book, sideways, no words, headings and paragraphs, search, contents |
+| Paper books: collecting | Photos lost, chapter saved twice | Browser, real database | Restart before saving, moving, removing, second chapter, taking the last one back, unreadable pictures, missing title |
+| Paper books: AI | A photo leaves the phone, a request without a press | Browser with mock AI | Story and question send words only, after a press |
 | Subjects | A book disappears from the library | Browser, real database | Add, move, rename, remove, restart |
 | Update from stage 1 | Books or stories lost | Browser, real database | Upgrade from database version 2 |
 | Today: water | Wrong total, or lost at midnight | Browser, set clock | Adding, undo, deleting, goal, earlier days, new day, restart |
@@ -48,4 +51,5 @@ Run with `cd tests && npm install && npx playwright install chromium && npm test
 - A real request to Anthropic: whether the key is accepted from the app, the true cost, and how good the stories, answers and animations are.
 - A real phone: camera cutout, Android's Back button, secure storage, speed of the animations.
 - Reminders arriving while Paperlight is closed, and real app times. The Android app does both.
-- Scanned chapters. They are refused with a message, because Paperlight has no text recognition. A single scanned page can be asked about as a picture.
+- Real photos of a real book. `make-photos.py` draws the pictures, and `fixtures/photos/*.json` is what ML Kit read from them on an Android 14 image (`PhotoTextTest` writes them to the app's files folder).
+- Scanned PDF chapters. They are refused with a message, because text recognition is only used for photos. A single scanned page can be asked about as a picture.
