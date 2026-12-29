@@ -30,6 +30,11 @@ class PageBridge(private val activity: MainActivity) {
 
     @JavascriptInterface fun askReminders() = activity.runOnUiThread { activity.askReminders() }
 
+    /** Whether reminders may come at their exact time: "on", or "ask". */
+    @JavascriptInterface fun exactState(): String = if (reminders.exactAllowed()) "on" else "ask"
+
+    @JavascriptInterface fun askExact() = activity.runOnUiThread { activity.askExact() }
+
     @JavascriptInterface fun usageDays(count: Int): String = AppTimes(activity).days(count)
 
     @JavascriptInterface fun askUsage() = LimitsBridge(activity).openUsageAccess()

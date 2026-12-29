@@ -9,7 +9,7 @@ Shows `web/` across the whole screen, closes social apps when their daily time i
 | `limits/LimitsService` | Runs while an app has a limit; checks which app is open and covers it at the limit |
 | `limits/UsageToday`, `UsageTally` | Time used today, added up from Android's own usage record |
 | `limits/LimitsBridge` | `window.PLLimits`, used by `web/limits.js` |
-| `today/Reminders`, `ReminderTimes` | Daily reminders; one inexact alarm at a time, up to an hour late |
+| `today/Reminders`, `ReminderTimes` | Reminders; only the next has an alarm. On time if the user allows exact alarms, otherwise within about 10 minutes, or an hour while the phone lies unused |
 | `today/AppTimes` | Time per app over the last week, for the Today page |
 | `instagram-standin/` | A test app that takes Instagram's place on an emulator. Never ship it |
 
@@ -37,7 +37,7 @@ Before publishing on Google Play, declare usage access and the special-use foreg
 |---|---|
 | Adding up time: several visits, midnight, screen off, split screen | `./gradlew :app:testReleaseUnitTest` |
 | Closing at the limit, reopening, restarts, missing permission | `tests/phone_test.py` on an emulator with the stand-in |
-| Which reminder is next, late alarms, goal reached | `./gradlew :app:testReleaseUnitTest` |
+| Which reminder is next, weekdays, late alarms, task done | `./gradlew :app:testReleaseUnitTest` |
 | A reminder with Paperlight closed, tapping it, none after the goal | `tests/phone_test.py` |
 | App times, reminder permission | `./gradlew :app:connectedDebugAndroidTest` with the stand-in installed (takes 2 minutes) |
 | Limits screen | `tests/limits.test.cjs` in the repository root |

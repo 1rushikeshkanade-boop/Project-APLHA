@@ -283,6 +283,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    fun askExact() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        try {
+            startActivity(
+                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.fromParts("package", packageName, null))
+            )
+        } catch (e: ActivityNotFoundException) {
+            // This phone has no such setting; reminders stay a few minutes loose.
+        }
+    }
+
     fun setBrightness(level: Float) {
         window.attributes = window.attributes.apply { screenBrightness = level }
     }

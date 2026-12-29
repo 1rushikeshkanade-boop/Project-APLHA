@@ -145,40 +145,52 @@ def test_starts_again_after_the_phone_restarts():
     wait_for("the service after a restart", running)
 
 
-def plan_reminder(minutes_ahead, done=False):
-    """One water reminder this many minutes from now, set as if the Today page had asked for it."""
+def plan_reminders(*items):
+    """These reminders, set as if the Today page had asked for them. Each has "in", its minutes from now."""
     now = int(sh("date +%s"))
-    at = sh(f"date -d @{now + 60 * minutes_ahead} +%H:%M").strip()
-    today = sh("date +%F").strip()
-    plan = {"items": [{"id": "water", "time": at, "title": "Time for water", "text": "Drink a glass."}],
-            "doneDay": today if done else ""}
+    for item in items:
+        item["time"] = sh(f"date -d @{now + 60 * item.pop('in')} +%H:%M").strip()
+        item.setdefault("text", "")
     sh("cmd notification cancel_all 2>/dev/null; input keyevent HOME")
     sh(f"am force-stop {APP}; pm grant {APP} android.permission.POST_NOTIFICATIONS")
-    text = json.dumps(plan).replace('"', "&quot;")
+    text = json.dumps({"items": items}).replace('"', "&quot;")
     xml = f'<map><string name="plan">{text}</string></map>'
     sh(f"""echo '{xml}' | run-as {APP} sh -c 'mkdir -p shared_prefs; cat > shared_prefs/reminders.xml'""")
-    # A restart sets the alarm, and leaves Paperlight closed.
+    # A restart schedules them, and leaves Paperlight closed.
     sh(f"am broadcast -a android.intent.action.BOOT_COMPLETED -n {APP}/app.paperlight.today.ReminderReceiver")
-    return at
+    return [item["time"] for item in items]
+
+
+def allow_exact(allowed):
+    sh(f"appops set {APP} SCHEDULE_EXACT_ALARM {'allow' if allowed else 'deny'}")
+
+
+def alarms():
+    """Paperlight's reminder alarms, as (HH:MM, window)."""
+    text = sh(f"dumpsys alarm | grep -A3 'RTC_WAKEUP.*{APP}'")
+    return re.findall(r"origWhen=\S+ (\d\d:\d\d)\S* window=(\S+)", text)
 
 
 def alarm_times():
-    """When Paperlight's reminder alarm is set for, as HH:MM."""
-    text = sh(f"dumpsys alarm | grep -A3 'RTC_WAKEUP.*{APP}'")
-    return re.findall(r"origWhen=\S+ (\d\d:\d\d)", text)
+    return [at for at, _ in alarms()]
 
 
-def reminder_shown():
-    return "Time for water" in sh(f"dumpsys notification --noredact | grep -A60 'pkg={APP}' | grep android.title")
+def today():
+    return sh("date +%F").strip()
+
+
+def reminder_shown(title="Time for water"):
+    return title in sh(f"dumpsys notification --noredact | grep -A60 'pkg={APP}' | grep android.title")
 
 
 def test_reminder_arrives_while_paperlight_is_closed_and_opens_it():
-    at = plan_reminder(3)
+    allow_exact(False)
+    at, = plan_reminders({"in": 3, "title": "Time for water", "tag": "water"})
     wait_for("the alarm", lambda: at in alarm_times())
     sh(f"am kill {APP}")
     assert not sh(f"pidof {APP}").strip(), "Paperlight is still running"
     assert not reminder_shown()
-    wait_for("the reminder", reminder_shown, 200)
+    wait_for("the reminder", reminder_shown, 300)
     assert at in alarm_times(), "tomorrow's reminder is not set"
     sh("cmd statusbar expand-notifications")
     time.sleep(3 * SLOW)
@@ -190,11 +202,34 @@ def test_reminder_arrives_while_paperlight_is_closed_and_opens_it():
     wait_for("Paperlight to open", lambda: "act=app.paperlight.OPEN_TODAY" in sh("dumpsys activity activities"), 30)
 
 
-def test_no_reminder_after_the_goal_is_reached():
-    at = plan_reminder(2, done=True)
-    wait_for("tomorrow's alarm", lambda: at in alarm_times())
-    time.sleep(150)
-    assert not reminder_shown()
+def test_only_what_is_still_to_do_and_new_replaces_old():
+    """With exact alarms: skips what is done or not for today, and keeps one reminder for each task."""
+    allow_exact(True)
+    weekday = int(sh("date +%w"))
+    first, second, *_ = plan_reminders(
+        {"in": 3, "title": "Water one", "tag": "water"},
+        {"in": 5, "title": "Water two", "tag": "water"},
+        {"in": 5, "title": "Workout", "tag": "gym", "days": [weekday]},
+        {"in": 3, "title": "Not today", "tag": "am", "days": [(weekday + 2) % 7]},
+        {"in": 3, "title": "Already done", "tag": "pm", "doneDay": today()},
+    )
+    wait_for("the exact alarm", lambda: (first, "0") in alarms())
+    wait_for("the first reminder", lambda: reminder_shown("Water one"), 100)
+    late = int(sh("date +%s")) - int(sh(f"date -d {first} +%s"))
+    assert late < 60, f"{late} seconds late"
+    wait_for("the alarm after it", lambda: (second, "0") in alarms())
+    wait_for("the second reminders", lambda: reminder_shown("Water two") and reminder_shown("Workout"), 100)
+    for title in ("Water one", "Not today", "Already done"):
+        assert not reminder_shown(title), title
+
+
+def test_keeps_a_backup_when_exact_alarms_are_taken_away():
+    allow_exact(True)
+    at, = plan_reminders({"in": 30, "title": "Time for water", "tag": "water"})
+    wait_for("the exact alarm", lambda: (at, "0") in alarms())
+    allow_exact(False)
+    time.sleep(3 * SLOW)
+    assert at in alarm_times() and (at, "0") not in alarms(), alarms()
 
 
 if __name__ == "__main__":

@@ -3,40 +3,61 @@ package app.paperlight.today
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
 class ReminderTimesTest {
-    private val reminders = listOf("10:00", "12:00", "21:00").map { Reminder(LocalTime.parse(it), it, "") }
-    private val today = LocalDate.parse("2026-12-29")
+    private val today = LocalDate.parse("2026-12-29") // A Tuesday.
+    private val water = listOf("10:00", "12:00", "21:00").map { reminder(it) }
 
+    private fun reminder(time: String, tag: String = "water") = Reminder(LocalTime.parse(time), time, "", tag = tag)
     private fun at(time: String, day: LocalDate = today) =
         day.atTime(LocalTime.parse(time)).atZone(ZoneId.of("Asia/Kolkata"))
+    private fun titles(reminders: List<Reminder>, due: String, now: String) =
+        remindersToShow(reminders, at(due), at(now)).map { it.title }
 
-    @Test fun `the next one today`() = assertEquals(at("12:00"), nextReminder(reminders, at("10:01"), null))
+    @Test fun `the next one today`() = assertEquals(at("12:00"), nextReminder(water, at("10:01")))
 
-    @Test fun `one due right now is not set twice`() =
-        assertEquals(at("12:00"), nextReminder(reminders, at("10:00"), null))
+    @Test fun `one due right now is not set twice`() = assertEquals(at("12:00"), nextReminder(water, at("10:00")))
 
     @Test fun `after the last one comes tomorrow's first`() =
-        assertEquals(at("10:00", today.plusDays(1)), nextReminder(reminders, at("22:00"), null))
+        assertEquals(at("10:00", today.plusDays(1)), nextReminder(water, at("22:00")))
 
-    @Test fun `reaching the goal skips to tomorrow`() =
-        assertEquals(at("10:00", today.plusDays(1)), nextReminder(reminders, at("10:01"), today))
-
-    @Test fun `yesterday's goal does not silence today`() =
-        assertEquals(at("10:00"), nextReminder(reminders, at("08:00"), today.minusDays(1)))
-
-    @Test fun `no reminders, nothing due`() = assertNull(nextReminder(emptyList(), at("08:00"), null))
-
-    @Test fun `a late alarm shows only the latest one passed`() {
-        assertEquals("10:00", reminderToShow(reminders, at("10:00"), at("10:20"), null)?.title)
-        assertEquals("12:00", reminderToShow(reminders, at("10:00"), at("12:30"), null)?.title)
+    @Test fun `a finished task is quiet until tomorrow, others are not`() {
+        val done = water.map { it.copy(doneDay = today) }
+        assertEquals(at("10:00", today.plusDays(1)), nextReminder(done, at("08:00")))
+        assertEquals(at("18:00"), nextReminder(done + reminder("18:00", "gym"), at("08:00")))
+        assertEquals(at("10:00"), nextReminder(water.map { it.copy(doneDay = today.minusDays(1)) }, at("08:00")))
     }
 
-    @Test fun `nothing is shown after the goal is reached or before the time`() {
-        assertNull(reminderToShow(reminders, at("10:00"), at("10:20"), today))
-        assertNull(reminderToShow(reminders, at("12:00"), at("10:20"), null))
+    @Test fun `only on its days`() {
+        val gym = reminder("18:00", "gym").copy(days = setOf(DayOfWeek.TUESDAY))
+        assertEquals(at("18:00"), nextReminder(listOf(gym), at("08:00")))
+        assertEquals(at("18:00", today.plusDays(7)), nextReminder(listOf(gym), at("19:00")))
+        assertEquals(at("18:00", today.plusDays(7)), nextReminder(listOf(gym.copy(doneDay = today)), at("08:00")))
+        assertEquals(at("18:00", today.plusDays(2)),
+            nextReminder(listOf(gym.copy(days = setOf(DayOfWeek.THURSDAY))), at("08:00")))
+    }
+
+    @Test fun `no reminders or no days, nothing due`() {
+        assertNull(nextReminder(emptyList(), at("08:00")))
+        assertNull(nextReminder(water.map { it.copy(days = emptySet()) }, at("08:00")))
+    }
+
+    @Test fun `a late alarm shows only the latest one of each task`() {
+        assertEquals(listOf("10:00"), titles(water, "10:00", "10:20"))
+        assertEquals(listOf("12:00", "11:00"), titles(water + reminder("11:00", "gym"), "10:00", "12:30"))
+    }
+
+    @Test fun `nothing is shown before its time or once done`() {
+        assertEquals(emptyList<String>(), titles(water, "12:00", "10:20"))
+        assertEquals(emptyList<String>(), titles(water.map { it.copy(doneDay = today) }, "10:00", "10:20"))
+    }
+
+    @Test fun `an alarm from before midnight may come after it`() {
+        val shown = remindersToShow(listOf(reminder("23:55")), at("23:55"), at("00:05", today.plusDays(1)))
+        assertEquals(listOf("23:55"), shown.map { it.title })
     }
 }
