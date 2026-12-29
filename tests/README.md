@@ -37,6 +37,8 @@ Run with `cd tests && npm install && npx playwright install chromium && npm test
 | Garden: own and challenge tasks | A missed task disappears, endless coins | Browser, set clock | Daily and one-time tasks, limits, paid for the first 5 a day |
 | Garden: shop and planting | Charged without a flower, a flower overwritten | Browser | Cancel, taken place, too few coins, move, swap, full month, new year |
 | Garden: layout | Unreadable, unreachable | Browser | 3 phone sizes, light and dark contrast, keyboard, Back |
+| Glim: reactions | Blocks a tap, reacts to nothing or to an undo | Browser | Water, sets, skincare, own tasks, refused input, in sight and out of sight |
+| Glim: celebrations | Coins lost or shown wrongly, stuck on screen | Browser, set clock | Once a day per task, the count, closing early, Back, two at once, all four, days in a row, sounds and switches, reduced motion, 3 phone sizes |
 | Update from before the garden | Books or logs lost | Browser, real database | Upgrade from database version 4 |
 
 ## Not covered here
