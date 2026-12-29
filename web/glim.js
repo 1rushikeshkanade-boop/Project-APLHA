@@ -81,7 +81,7 @@ const party=document.createElement('div');party.id='cheer';party.hidden=true;par
 const queue=[];let at=null,from=null,timers=[];
 const later=(f,ms)=>timers.push(setTimeout(f,ms));
 /* e: {task, flower, coins, before: coins before this one, run} */
-function celebrate(e){if(!C.fun)return false;queue.push(e);if(!at)queueMicrotask(next);return true}
+function celebrate(e){if(!C.fun)return false;if(busy)settle();/* a small reaction must not outlast the celebration */queue.push(e);if(!at)queueMicrotask(next);return true}
 const PAPER=['#ff7d5c','#ffc93a','#5b8cf0','#e6508f','#5fc48a','#dccffa'];
 function next(){if(at)return;const e=queue.shift();if(!e){party.hidden=true;if(from&&from!==document.body&&from.isConnected)from.focus({preventScroll:true});else{const b=$('#dayBody [data-dy=drink]');if(b&&!$('#v-day').hidden&&!document.querySelector('.sheetp.on'))b.focus({preventScroll:true})}from=null;return}
   if(party.hidden)from=document.activeElement;at=e;const full=e.task==='full',L=full?['cornflower','marigold','daisy','moonflower']:[e.flower];pop.hidden=true;
