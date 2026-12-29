@@ -25,6 +25,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.IntentCompat
+import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -300,12 +301,14 @@ class MainActivity : ComponentActivity() {
         window.attributes = window.attributes.apply { screenBrightness = level }
     }
 
-    fun setBarsColor(color: String) {
-        val parsed = try { Color.parseColor(color) } catch (e: IllegalArgumentException) { return }
-        val light = Color.luminance(parsed) > 0.5f
-        root.setBackgroundColor(parsed)
-        bars.isAppearanceLightStatusBars = light
-        bars.isAppearanceLightNavigationBars = light
+    fun setBarsColors(top: String, bottom: String) {
+        try {
+            root.setBackgroundColor(Color.parseColor(top))
+            bars.isAppearanceLightStatusBars = needsDarkIcons(Color.parseColor(top))
+            bars.isAppearanceLightNavigationBars = needsDarkIcons(Color.parseColor(bottom))
+        } catch (e: IllegalArgumentException) {
+            // Not a colour; keep the bars as they are.
+        }
     }
 
     fun setKeepAwake(on: Boolean) {
@@ -321,3 +324,7 @@ class MainActivity : ComponentActivity() {
         const val HOST = WebViewAssetLoader.DEFAULT_DOMAIN
     }
 }
+
+/** Dark icons stand out more than white ones on this colour, by the WCAG contrast formula. */
+fun needsDarkIcons(background: Int) = ColorUtils.calculateContrast(Color.BLACK, background) >
+    ColorUtils.calculateContrast(Color.WHITE, background)

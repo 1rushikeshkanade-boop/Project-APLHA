@@ -110,7 +110,9 @@ function renderLibrary(){renderHome();renderLib();renderMore()}
 function setView(v){V.view=v;saveV();document.body.dataset.view=v;for(const id of ['home','lib','day','garden','more'])$('#v-'+id).hidden=id!==v;if(v==='day'&&window.PLDaily)window.PLDaily.paint();if(window.PLGarden)window.PLGarden.shown(v);for(const b of document.querySelectorAll('#nav button'))b.setAttribute('aria-current',b.dataset.view===v?'page':'false');scrollTo(0,0);skyBars()}
 /* The sky over every page follows the clock: day, sunrise or sunset, night. */
 const skyNow=(h=new Date().getHours())=>h>=7&&h<17?'day':h>=19||h<5?'night':'dusk',SKY={day:'#6cc4f5',dusk:'#5a4bb0',night:'#17174d'};
-function skyBars(){const k=skyNow();document.body.dataset.sky=k;if(R.open)return;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=SKY[k];nat('bars',SKY[k])}
+/* On the main screens the phone's bottom bar lies on the tab bar, not on the sky. */
+const tabBar=()=>matchMedia('(prefers-color-scheme:dark)').matches?'#0e0f11':'#ffffff';
+function skyBars(){const k=skyNow();document.body.dataset.sky=k;if(R.open)return;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=SKY[k];nat('bars',SKY[k],tabBar())}
 setInterval(()=>{if(document.body.dataset.sky!==skyNow())skyBars()},60000);
 
 /* ---------- settings controls (used in the Aa sheet and the Settings tab) ---------- */
@@ -156,7 +158,7 @@ function applyLook(){const r=$('#reader'),th=effTheme();r.dataset.rt=th;
   $('#warm').style.opacity=(S.warm/100*0.42).toFixed(3);
   r.style.setProperty('--ff',FONTS[S.font][1]);r.style.setProperty('--fs',SIZES[S.size-1]+'px');r.style.setProperty('--lh',LHS[S.lh]);r.style.setProperty('--al',S.align);
   $('#clock').hidden=!S.clock;r.style.setProperty('--ck',S.clock?'24px':'0px');r.style.setProperty('--ft',S.prog===4?'12px':'30px');
-  const m=document.querySelector('meta[name=theme-color]'),tc=R.open?({white:'#ffffff',sepia:'#f4e8cc',green:'#d6ead4',black:'#000000'})[th]:SKY[skyNow()];if(m)m.content=tc;nat('bars',tc);document.documentElement.style.background=document.body.style.background=R.open?tc:'';
+  const m=document.querySelector('meta[name=theme-color]'),tc=R.open?({white:'#ffffff',sepia:'#f4e8cc',green:'#d6ead4',black:'#000000'})[th]:SKY[skyNow()];if(m)m.content=tc;nat('bars',tc,R.open?tc:tabBar());document.documentElement.style.background=document.body.style.background=R.open?tc:'';
   wake()}
 async function settingChanged(k){saveS();applyLook();repaintControls();
   if(!R.open)return;

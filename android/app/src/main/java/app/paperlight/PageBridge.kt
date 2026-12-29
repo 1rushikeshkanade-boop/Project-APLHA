@@ -12,7 +12,9 @@ class PageBridge(private val activity: MainActivity) {
 
     @JavascriptInterface fun brightness(level: Float) = activity.runOnUiThread { activity.setBrightness(level) }
 
-    @JavascriptInterface fun bars(color: String) = activity.runOnUiThread { activity.setBarsColor(color) }
+    /** The colours that the page shows behind the status bar and behind the navigation bar. */
+    @JavascriptInterface fun bars(top: String, bottom: String) =
+        activity.runOnUiThread { activity.setBarsColors(top, bottom) }
 
     @JavascriptInterface fun keepAwake(on: Boolean) = activity.runOnUiThread { activity.setKeepAwake(on) }
 
