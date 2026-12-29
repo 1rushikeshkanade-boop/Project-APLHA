@@ -312,7 +312,7 @@ async function runSearch(q){q=q.trim();R.lastQ=q;const tok=++R.stok,out=$('#sRes
 function openMenu(id){const b=books.find(x=>x.id===id);if(!b)return;
   $('#menuBody').innerHTML=`<div class="mh">${coverHTML(b)}<div><b>${esc(b.title)}</b><span>${esc(b.author?b.author+' · ':'')}${b.pages} pages · ${(b.size/1048576).toFixed(1)} MB</span></div></div>
   <button class="mi" data-open="${esc(b.id)}">Open book</button>
-  <button class="mi" data-sj="choose" data-id="${esc(b.id)}">Subject: ${esc(b.subject||'none')}</button>
+  ${window.PLPhotos?window.PLPhotos.menu(b):''}<button class="mi" data-sj="choose" data-id="${esc(b.id)}">Subject: ${esc(b.subject||'none')}</button>
   <button class="mi" data-mark="${esc(b.id)}">${b.finished?'Mark as unread':'Mark as read'}</button>
   <button class="mi red" data-del="${esc(b.id)}">Remove from this device</button>`;
   openSheet('menuSheet')}
@@ -340,7 +340,8 @@ async function addSample(){if(!lib){toast('The reader needs a connection the fir
 
 /* ---------- events ---------- */
 let addTo='';const pickFiles=(subject='')=>{addTo=subject;$('#file').click()};
-$('#addBtn').onclick=()=>pickFiles();
+$('#addBtn').onclick=()=>chooseAdd();
+function chooseAdd(){$('#menuBody').innerHTML=`<div class="cv-h">Add a book</div><button class="mi" data-act="pdf"><span>PDF from this phone</span></button><button class="mi" data-ph="open"><span>Photos of a paper book<small>For a book you own on paper, one chapter at a time</small></span></button>`;openSheet('menuSheet')}
 $('#file').onchange=e=>{importFiles(e.target.files,addTo);e.target.value=''};
 $('#q').addEventListener('input',()=>{if(V.view!=='lib')setView('lib');renderLib()});
 $('#srchBtn').onclick=()=>{$('#top').classList.add('searching');$('#q').focus()};
@@ -351,7 +352,8 @@ addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('d
 
 document.addEventListener('click',async e=>{const t=e.target.closest('button,a,[data-open]');if(!t)return;const d=t.dataset;
   if(d.view){setView(d.view);return}
-  if(d.act==='add'){pickFiles();return}
+  if(d.act==='add'){chooseAdd();return}
+  if(d.act==='pdf'){closeSheets();pickFiles();return}
   if(d.sj){const b=d.id&&books.find(x=>x.id===d.id);
     if(d.sj==='view'){V.shelves=!!d.on;saveV();renderLib()}
     else if(d.sj==='add')pickFiles(d.name);else if(d.sj==='new')editSubject();else if(d.sj==='newfor')editSubject(null,b);else if(d.sj==='edit')editSubject(d.name);else if(d.sj==='choose')chooseSubject(d.id);
@@ -412,7 +414,7 @@ addEventListener('keydown',e=>{if(!R.open||(window.PLStories&&window.PLStories.p
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(R.open){const f=curFrac();R.cache.clear();R.frac=f;render(0)}},180)});
 
 /* ---------- what ai.js, stories.js and ask.js may use ---------- */
-window.PL={$,esc,clamp,toast,ask,nat,NAT,DB,R,LS,go,wake,pageText,openSheet,closeSheets,paintNav,isScience,setView,openBook,books:()=>books,closeReader,closeChrome:()=>rd.classList.remove('ui')};
+window.PL={$,esc,clamp,toast,ask,nat,NAT,DB,R,LS,go,wake,pageText,openSheet,closeSheets,paintNav,isScience,setView,openBook,books:()=>books,closeReader,closeChrome:()=>rd.classList.remove('ui'),renderLibrary,setMode(m){if(S.mode!==m){S.mode=m;saveS()}}};
 
 /* ---------- start ---------- */
 const ready=window.PL.ready=(async()=>{await DB.open();books=await DB.all();})();

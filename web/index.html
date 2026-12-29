@@ -54,7 +54,7 @@ h2.sec button{font-size:14px;color:var(--acc);font-weight:600}
   <div class="brand"><img class="ic" src="art/i-book.webp" alt=""><span>Paperlight</span></div><button class="top-purse" id="topPurse" data-view="garden" hidden></button>
   <label class="find"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px;color:var(--mute)"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search your books" aria-label="Search your books"></label>
   <button class="srch" id="srchBtn" aria-label="Search your books"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
-  <button class="add" id="addBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Add PDF</span></button>
+  <button class="add" id="addBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Add book</span></button>
   <input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
 </div></header>
 
@@ -335,7 +335,7 @@ body.dragging .drop{border-color:var(--acc);color:var(--acc)}
 #toast{position:fixed;left:50%;bottom:calc(84px + var(--sb));transform:translate(-50%,20px);background:#111;color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;z-index:130;opacity:0;transition:.2s;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 .mi{display:flex;align-items:center;gap:14px;width:100%;padding:14px 4px;font-size:16px;border-bottom:1px solid var(--line);text-align:left}
-.mi:last-child{border:0}.mi.red{color:#c62828}
+.mi small{display:block;color:var(--mute);font-size:13px}.mi:last-child{border:0}.mi.red{color:#c62828}
 .mh{display:flex;gap:14px;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--line)}
 .mh .cv{width:52px;flex:none}.mh b{display:block;font-size:16px}.mh span{color:var(--mute);font-size:14px}
 </style>
@@ -347,6 +347,7 @@ body.dragging .drop{border-color:var(--acc);color:var(--acc)}
 <script src="reader.js"></script>
 <link rel="stylesheet" href="stories.css">
 <link rel="stylesheet" href="ask.css">
+<link rel="stylesheet" href="photos.css">
 <link rel="stylesheet" href="daily.css">
 <link rel="stylesheet" href="notes.css">
 <link rel="stylesheet" href="garden.css">
@@ -357,6 +358,7 @@ body.dragging .drop{border-color:var(--acc);color:var(--acc)}
 <script src="storyart.js"></script>
 <script src="stories.js"></script>
 <script src="ask.js"></script>
+<script src="photos.js"></script>
 <script src="limits.js"></script>
 <script src="notes.js"></script>
 <script src="daily.js"></script>

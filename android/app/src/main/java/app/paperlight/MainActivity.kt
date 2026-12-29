@@ -24,6 +24,7 @@ import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.Insets
@@ -36,6 +37,7 @@ import app.paperlight.limits.LimitsBridge
 import app.paperlight.limits.LimitsService
 import app.paperlight.today.Reminders
 import org.json.JSONObject
+import java.io.File
 import java.io.IOException
 
 /** Shows the Paperlight page (web/) across the whole screen, including the area around the camera. */
@@ -59,6 +61,14 @@ class MainActivity : ComponentActivity() {
         val clip = data?.clipData
         val uris = if (clip != null) List(clip.itemCount) { clip.getItemAt(it).uri } else listOfNotNull(data?.data)
         fileCallback?.onReceiveValue(uris.toTypedArray())
+        fileCallback = null
+    }
+
+    private val photoText = PhotoText()
+    private var cameraPhoto: File? = null
+    private val takePhoto = registerForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
+        val photo = cameraPhoto?.takeIf { taken && it.length() > 0 }
+        fileCallback?.onReceiveValue(if (photo == null) emptyArray() else arrayOf(shared(photo)))
         fileCallback = null
     }
 
@@ -120,6 +130,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         root.removeAllViews()
         web.destroy()
+        photoText.close()
         super.onDestroy()
     }
 
@@ -189,6 +200,7 @@ class MainActivity : ComponentActivity() {
         ): Boolean {
             fileCallback?.onReceiveValue(null)
             fileCallback = callback
+            if (params.isCaptureEnabled) return openCamera()
             val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE)
                 .setType(params.acceptTypes.singleOrNull { "/" in it } ?: "application/pdf")
@@ -202,6 +214,24 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    /** Opens the phone's own camera app, so Paperlight needs no camera permission. */
+    private fun openCamera(): Boolean {
+        val folder = File(cacheDir, "camera").apply { mkdirs() }
+        // The page has already copied earlier photos.
+        folder.listFiles()?.forEach { it.delete() }
+        val photo = File(folder, "${System.currentTimeMillis()}.jpg")
+        cameraPhoto = photo
+        return try {
+            takePhoto.launch(shared(photo))
+            true
+        } catch (e: ActivityNotFoundException) {
+            fileCallback = null
+            false
+        }
+    }
+
+    private fun shared(photo: File): Uri = FileProvider.getUriForFile(this, "$packageName.camera", photo)
 
     /** Tells the page, in CSS pixels, how much the camera and the system bars cover. */
     private fun sendSafeArea() {
@@ -294,6 +324,12 @@ class MainActivity : ComponentActivity() {
             )
         } catch (e: ActivityNotFoundException) {
             // This phone has no such setting; reminders stay a few minutes loose.
+        }
+    }
+
+    fun readPhoto(id: String, jpeg: String) = photoText.read(jpeg) { json ->
+        runOnUiThread {
+            web.evaluateJavascript("window.plPhotoText && window.plPhotoText(${JSONObject.quote(id)}, ${JSONObject.quote(json)})", null)
         }
     }
 

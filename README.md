@@ -4,7 +4,7 @@ A PDF reader for the phone that can turn a chapter into a short illustrated stor
 
 | Folder | What it holds |
 |---|---|
-| `web/` | The app's page. No build step: `index.html`, `reader.js` (library, subject shelves, reading), `ai.js` (key, models, the one request function), `stories.js` (chapter stories and the player), `ask.js` (questions and idea animations), `storyart.js` (cut-paper drawings), `daily.js` (the Today page), `notes.js` (short notes), `garden.js`, `flowers.js` and `art/` (the garden), `glim.js` (the character), `challenge.js` (friend challenges) |
+| `web/` | The app's page. No build step: `index.html`, `reader.js` (library, subject shelves, reading), `ai.js` (key, models, the one request function), `stories.js` (chapter stories and the player), `ask.js` (questions and idea animations), `storyart.js` (cut-paper drawings), `daily.js` (the Today page), `notes.js` (short notes), `garden.js`, `flowers.js` and `art/` (the garden), `glim.js` (the character), `challenge.js` (friend challenges), `photos.js` (paper books from photos) |
 | `android/` | The Android app around the page, with daily time limits for social apps. See its README |
 | `tests/` | Browser tests and the test plan |
 | `tools/` | `art/` renders the pictures. The rest bundles Anthropic's official SDK into `web/anthropic.min.js` |
@@ -25,6 +25,17 @@ The key is kept by the Android app's secure storage (`PLNative.secretSet` / `sec
 2. A page can also be sent as a picture, for formulas, figures and scans. This is on by default for books on a science shelf.
 3. An answer comes back as short JSON. An animation comes back in a line format (see `I_SYSTEM` in `web/ask.js`) that names a moving picture for each step, such as `particles` or `graph`. `storyart.js` draws and moves it.
 4. Both are kept in the `answers` store on the phone. Opening them, or asking the same question again, makes no request.
+
+## How paper books work
+
+`photos.js` turns photos of a chapter into a book in the library. It uses no AI and makes no request.
+
+1. Each photo goes to `PLNative.readPhoto(id, base64Jpeg)`. The Android app reads the words with Google's ML Kit on the phone and answers with `plPhotoText(id, json)`: `{"lines":[{"t","x","y","w","h","a"}]}` in pixels, `a` being the slope in degrees, or `{"error"}`. A sideways photo is turned and read again.
+2. A photo of an open book is cut at the spine into two pages. `tidyLines` levels the lines, straightens the margins and drops page numbers and running titles, so that text view finds whole paragraphs.
+3. The book is saved as an ordinary PDF: the page pictures, their words as an invisible layer, and one entry in the contents per chapter. Reading, search, stories and Ask therefore need nothing special. The `files` record also has `photo`, which says where each picture is in the PDF, so that a later chapter can be added at the end.
+4. Pages wait in the `files` store as `photo-draft-…` until the chapter is saved, because Android may close Paperlight while the camera is open.
+
+In a browser without the app the pages are kept as pictures only. The recognition covers languages in Latin letters.
 
 ## How Today works
 
