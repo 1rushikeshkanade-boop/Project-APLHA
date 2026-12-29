@@ -1,4 +1,4 @@
-import sys;sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
+import sys
 from lib import *
 R3=lambda a,z=0,r=1:V((cos(a)*r,sin(a)*r,z))
 S=V((1,1,0)).normalized() # screen right
@@ -106,6 +106,11 @@ def lotus():
         c=at(x,.06,y);vs=[tuple(c)]+[tuple(c+V((cos(a)*r,sin(a)*r,.015))) for a in [(.3+5.7*k/24) for k in range(25)]];add('pad',vs,[(0,k,k+1) for k in range(1,25)],pad,None,[.2]+[.8]*25,solid=.02)
     F=M.Translation((0,0,.1))@frame((0,0,0),V((0,0,1))+T*.28)@M.Scale(1.25,4);a=mat('#ff4f9a','#ffd0e4',sss=.35);b=mat('#ff8dbd','#fff0f7',sss=.35)
     ring(a,F,9,L=.46,W=.13,lift=.45,bend=-.15,peak=.5,cup=.55);ring(a,F,8,.3,z0=.02,L=.45,W=.13,lift=.85,bend=-.05,peak=.5,cup=.55);ring(b,F,7,.1,z0=.03,L=.41,W=.12,lift=1.2,bend=.0,peak=.5,cup=.6);ball(mat('#ffd12e',emit=.9),(0,0,.14),.1,F=F)
+def paperflower():
+    g,st=greens();g=mat('#0a7d86','#4fc6b8');bush(g,8,.46,.12);a=mat('#fff3d6','#ffffff',rough=.7,coat=0);b=mat('#ffe3a8','#fffaf0',rough=.7,coat=0);r=mat('#0a8f99','#5fd6d0');y=mat('#ff5a5f')
+    for x,z,yy,s in((0,.94,0,1.18),(-.42,.5,.18,.74),(.43,.56,.12,.76)):
+        F=frame(stalk(st,x,z,yy),face(x*.8))@M.Scale(s,4)
+        ring(r,F,7,L=.43,W=.17,lift=.05,bend=.15,peak=.72,tip=.32,notch=.35,thick=.018);ring(a,F,7,.45,z0=.03,L=.39,W=.165,lift=.3,bend=.35,peak=.74,tip=.3,thick=.02);ring(b,F,6,.1,z0=.06,L=.29,W=.13,lift=.7,bend=.5,peak=.74,tip=.3,thick=.02);ring(a,F,5,.5,z0=.08,L=.19,W=.09,lift=1.1,bend=.4,peak=.74,tip=.3,thick=.02);ball(y,(0,0,.11),.06,F=F)
 def soil(h=.14):
     s=mat('#6b3f22','#9c6236',rough=.95,sss=0,coat=0);ball(s,(0,0,0),.36,(1,1,h/.36),noise=.25,seg=32)
     for i in range(9):q=i*2.4;r=.18+.022*i;ball(s,(cos(q)*r,sin(q)*r,h*.65*(1-(r/.45)**2)),.045,seg=10,noise=.6,seed=i)
@@ -118,7 +123,7 @@ def bud():
     soil();g,st=greens();p=stalk(st,.02,.82,r=.034)
     for i,(z,L) in enumerate(((.15,.42),(.2,.42),(.38,.36),(.44,.34))):leaf(g,(0,0,z),pi/4+i*pi+(i>1)*.7,L=L,W=.13,lift=.75,bend=.95)
     F=frame(p,V((0,0,1))+T*.15);m=mat('#ff9f1a','#fff0b0',sss=.3);ball(m,(0,0,.14),.14,(1,1,1.35),F);ring(g,F,5,L=.27,W=.1,lift=1.25,bend=-.45,peak=.45,cup=.5,r0=.06)
-ALL=['cornflower','marigold','daisy','moonflower','zinnia','poppy','golden','tulip','lavender','hibiscus','sunflower','rose','lily','strelitzia','lotus','seed','sprout','bud']
+ALL=['paperflower','cornflower','marigold','daisy','moonflower','zinnia','poppy','golden','tulip','lavender','hibiscus','sunflower','rose','lily','strelitzia','lotus','seed','sprout','bud']
 def one(k,out,w=320,h=400,samples=48):
     random.seed(7);s=reset(samples=samples)
     camera(s,V((0,0,0))+V((0,0,1)).cross(V((0,0,0)))+V((0,0,.72)),2.0,w,h)

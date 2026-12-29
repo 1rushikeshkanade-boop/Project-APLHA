@@ -323,5 +323,5 @@ window.plRemindersChanged=resumed;
 /* Tapping a reminder opens Today. */
 window.plOpenToday=async()=>{await loaded;if(R.open)closeReader();closeSheets();sel=null;setView('day')};
 const loaded=window.PL.ready.then(async()=>{for(const d of await DB.all('days'))days.set(d.id,{...blank(d.id),...d});sets=await DB.all('sets');ready=true;syncReminders();paint()});
-window.PLDaily={paint,loaded,today,facts,cur,nice,water:k=>drunk(k)/goalOn(k),glass:()=>C.glass,litres,progress,logged:()=>[...new Set([...days.keys(),...sets.map(s=>s.day)])]};
+window.PLDaily={paint,loaded,today,facts,cur,nice,water:k=>drunk(k)/goalOn(k),glass:()=>C.glass,read:k=>day(k).read/60,litres,progress,logged:()=>[...new Set([...days.keys(),...sets.map(s=>s.day)])]};
 }

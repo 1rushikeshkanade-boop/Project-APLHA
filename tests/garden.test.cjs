@@ -121,7 +121,7 @@ run('arrow keys walk the garden, Enter plants, and Back or Escape cancels', {}, 
 
 /* ---------- growing and islands ---------- */
 run('plants grow with each glass, and the list on top adds one', {}, async (t, p) => {
-  const plant = () => p.locator('.gd-stage img').first().getAttribute('src'); assert.match(await plant(), /seed/); await t.gd('sip'); assert.match(await plant(), /sprout/); assert.match(await p.textContent('.gd-pots li'), /250 ml of 2 L/);
+  const plant = () => p.locator('.gd-stage img').first().getAttribute('src'); assert.match(await plant(), /seed/); await t.gd('sip'); assert.match(await plant(), /sprout/); assert.match(await p.textContent('#gardenSlot .gd-pots li'), /250 ml of 2 L/);
   for (let i = 0; i < 3; i++) await t.gd('sip'); assert.match(await plant(), /bud/); for (let i = 0; i < 4; i++) await t.gd('sip'); assert.match(await plant(), /cornflower/); assert.equal(await t.coins(), 10); assert.equal(await p.locator('[data-gd=sip]').count(), 0);
 });
 run('the second island opens at 28 flowers, and what the page promises is true', {}, async (t, p) => {
@@ -133,3 +133,18 @@ run('a tap on any tile plants on that tile', { size: { width: 412, height: 915 }
 });
 for (const [hour, sky] of [['06', 'dusk'], ['12', 'day'], ['18', 'dusk'], ['22', 'night']]) run(`the sky at ${hour}:00 is ${sky}`, { at: `2026-12-29T${hour}:00:00+05:30` }, async (t, p) => { await t.go('garden'); assert.equal(await p.getAttribute('.gd-scene', 'data-sky'), sky) });
 test('every picture the page names is in the app', async () => { const fs = require('node:fs'), path = require('node:path'), dir = path.join(__dirname, '../web/art'), have = new Set(fs.readdirSync(dir)); const t = await phone(env); try { const names = await t.page.evaluate(() => window.Flowers.names); for (const n of [...names, 'seed', 'sprout', 'bud', 'zinniacut', 'i-coin', 'i-glass', 'i-dumbbell', 'i-sun', 'i-moon', 'i-check', 'i-lock', 'glim-body', 'glim-arm', 'glim-legs', 'glim-bar', 'glim-pouch', ...[0, 1, 2].flatMap(i => [`island${i}d`, `island${i}n`])]) assert.ok(have.has(n + '.webp'), n) } finally { await t.done() } });
+
+/* ---------- reading grows flowers too ---------- */
+const readFor = (p, min) => p.evaluate(async min => { const day = PLDaily.today(), d = (await PL.DB.get('days', day)) || { id: day }; d.read = min * 60; await PL.DB.put('days', d) }, min);
+run('reaching the daily reading goal grows one paper flower and pays once', {}, async (t, p) => {
+  await readFor(p, 14); await t.restart(); assert.equal(await t.coins(), 0); assert.match(await p.textContent('#readGoal'), /14 min today/);
+  await readFor(p, 16); await t.restart(); await t.go('day'); assert.equal(await t.coins(), 10); assert.deepEqual((await t.flowers()).map(f => f.type), ['paperflower']); assert.match(await p.textContent('#gardenSlot'), /Paper flower planted/);
+  await t.restart(); assert.equal(await t.coins(), 10); assert.match(await p.textContent('#topPurse'), /^10/);
+});
+run('the reading goal can be changed, and reading is not needed for the golden flower', {}, async (t, p) => {
+  await readFor(p, 6); await t.restart(); await t.go('day'); assert.match(await p.textContent('#gardenSlot'), /Finish all four/); await p.click('#gardenSlot [data-gd=read]'); await p.waitForTimeout(350); await t.gd('readgoal', '5'); assert.equal(await t.coins(), 10);
+});
+run('a finished book pays once', {}, async (t, p) => {
+  const end = () => p.evaluate(async () => { dispatchEvent(new CustomEvent('pl-book', { detail: { id: 'bk', title: 'Meditations' } })); await new Promise(r => setTimeout(r, 120)) });
+  await end(); assert.equal(await t.coins(), 30); await end(); assert.equal(await t.coins(), 30); assert.equal((await t.flowers()).length, 1);
+});
