@@ -12,7 +12,8 @@ import org.json.JSONObject
 
 /** Reads the printed words in a photo. It runs on the phone; the photo is never sent anywhere. */
 class PhotoText {
-    private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+    private val started = lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+    private val recognizer by started
 
     /** [done] gets {"lines":[{"t","x","y","w","h","a"}]} in pixels, where a is the slope in degrees, or {"error"}. */
     fun read(jpeg: String, done: (String) -> Unit) {
@@ -33,7 +34,10 @@ class PhotoText {
             .addOnFailureListener { done(error(it.javaClass.simpleName)) }
     }
 
-    fun close() = recognizer.close()
+    /** Does nothing when no photo was read, so that closing Paperlight never loads the library. */
+    fun close() {
+        if (started.isInitialized()) recognizer.close()
+    }
 
     private fun lines(text: Text): String {
         val lines = JSONArray()
