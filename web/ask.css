@@ -24,4 +24,4 @@
 .ak-f dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:12px 0 0;font-size:15px}
 .ak-f dt{font:600 16px/1.4 Literata,Georgia,serif}.ak-f dd{margin:0;color:var(--mute)}
 .ak-p{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
-@media(max-width:360px){#botc .l2{gap:8px}#stBtn,#askBtn{padding:0 10px}}
+@media(max-width:360px){#botc .l2{gap:8px}#stBtn,#askBtn,#noteBtn{padding:0 10px}}

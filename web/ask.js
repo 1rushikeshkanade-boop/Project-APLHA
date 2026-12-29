@@ -194,5 +194,5 @@ sheet.addEventListener('click',async e=>{const t=e.target.closest('[data-ak]');i
   else if(d.ak==='del'&&await ask('Delete this question and its result?','Delete')){saved.delete(d.id);await DB.del('answers',d.id);paint()}});
 
 window.PLAsk={repaint:paint,onClose(){view='form';item=null},
-  async forget(bookId){for(const [id,a] of saved)if(a.bookId===bookId){saved.delete(id);await DB.del('answers',id)}}};
+  async forget(bookId,from=0){for(const [id,a] of saved)if(a.bookId===bookId&&(a.scope==='chapter'?a.span[1]:a.page)>=from){saved.delete(id);await DB.del('answers',id)}}};
 }

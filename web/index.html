@@ -54,7 +54,7 @@ h2.sec button{font-size:14px;color:var(--acc);font-weight:600}
   <div class="brand"><img class="ic" src="art/i-book.webp" alt=""><span>Paperlight</span></div><button class="top-purse" id="topPurse" data-view="garden" hidden></button>
   <label class="find"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px;color:var(--mute)"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search your books" aria-label="Search your books"></label>
   <button class="srch" id="srchBtn" aria-label="Search your books"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
-  <button class="add" id="addBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Add PDF</span></button>
+  <button class="add" id="addBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Add book</span></button>
   <input id="file" type="file" accept="application/pdf,.pdf" multiple hidden>
 </div></header>
 
@@ -120,6 +120,7 @@ h2.sec button{font-size:14px;color:var(--acc);font-weight:600}
   <h1 class="pg" id="dayTitle">Today</h1>
   <div id="glimHome"></div>
   <div id="gardenSlot"></div>
+  <div id="notesSlot"></div>
   <div id="challengeSlot"></div>
   <div id="dayBody"></div>
 </main>
@@ -138,11 +139,11 @@ h2.sec button{font-size:14px;color:var(--acc);font-weight:600}
 </style>
 <main id="v-more" class="wrap view set" hidden>
   <header class="gm-head"><h1 class="pg">Settings</h1><p>Make Paperlight yours</p><div class="hd-glim" aria-hidden="true"></div><svg class="hill" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26C90 0 310 0 400 26V60H0z"/></svg></header>
+  <div id="limitsSlot"></div>
   <p class="note">These are your reading defaults. Every book opens with them, and changes you make while reading are saved here.</p>
   <div id="moreAa"></div>
   <h2 class="sec"><img class="ic" src="art/i-spark.webp" alt="">AI features</h2>
   <div class="box" id="moreStories"></div>
-  <div id="limitsSlot"></div>
   <h2 class="sec"><img class="ic" src="art/i-phone.webp" alt="">On this device</h2>
   <div class="box" id="moreDev"></div>
 </main>
@@ -186,7 +187,7 @@ body.dragging .drop{border-color:var(--acc);color:var(--acc)}
     <div>
       <h3>Add your first book</h3>
       <p>Pick any PDF. It stays on this phone and opens where you left off. Read a little each day and a paper flower grows in your garden.</p>
-      <div class="acts"><button class="btn" data-act="add"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add PDF books</button><button class="btn ghost" data-act="sample">Try the guide book</button></div>
+      <div class="acts"><button class="btn" data-act="add"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add PDF books</button><button class="btn ghost" data-lb="home">Find free books</button><button class="btn ghost" data-act="sample">Try the guide book</button></div>
       <div class="drop">Or drop PDF files anywhere on this page</div>
     </div>
   </div>
@@ -234,8 +235,8 @@ body.dragging .drop{border-color:var(--acc);color:var(--acc)}
 #slider{width:100%;accent-color:#0a7d86;height:30px}
 #botc .l2{display:flex;align-items:center;gap:12px;min-height:40px}
 #botc .l2 #chap{flex:1}
-#stBtn,#askBtn{flex:none;height:40px;padding:0 14px;border-radius:10px;background:var(--rink);color:var(--rbg);font-weight:600;font-size:14px}
-#askBtn{background:none;color:var(--rink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rink) 35%,transparent)}
+#stBtn,#askBtn,#noteBtn{flex:none;height:40px;padding:0 14px;border-radius:10px;background:var(--rink);color:var(--rbg);font-weight:600;font-size:14px}
+#askBtn,#noteBtn{background:none;color:var(--rink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rink) 35%,transparent)}
 #chap{font-size:13px;color:var(--rmute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #gotoF{display:flex;gap:8px;margin-top:8px}
 #gotoF input{flex:1;height:42px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--rink) 25%,transparent);background:none;padding:0 12px;font-size:16px}
@@ -260,7 +261,7 @@ body.dragging .drop{border-color:var(--acc);color:var(--acc)}
   <footer id="botc" class="chrome">
     <div class="l1"><button id="pgLbl" aria-label="Go to page"></button><span id="pct"></span></div>
     <input type="range" id="slider" min="1" max="1" value="1" aria-label="Move through the book">
-    <div class="l2"><div id="chap"></div><button id="askBtn">Ask</button><button id="stBtn" hidden></button></div>
+    <div class="l2"><div id="chap"></div><button id="noteBtn">Note</button><button id="askBtn">Ask</button><button id="stBtn" hidden></button></div>
     <form id="gotoF" hidden><input id="gotoI" type="number" inputmode="numeric" min="1" placeholder="Page number" aria-label="Page number"><button>Go</button></form>
   </footer>
   <div id="warm"></div><div id="dim"></div>
@@ -334,7 +335,7 @@ body.dragging .drop{border-color:var(--acc);color:var(--acc)}
 #toast{position:fixed;left:50%;bottom:calc(84px + var(--sb));transform:translate(-50%,20px);background:#111;color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;z-index:130;opacity:0;transition:.2s;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 .mi{display:flex;align-items:center;gap:14px;width:100%;padding:14px 4px;font-size:16px;border-bottom:1px solid var(--line);text-align:left}
-.mi:last-child{border:0}.mi.red{color:#c62828}
+.mi small{display:block;color:var(--mute);font-size:13px}.mi:last-child{border:0}.mi.red{color:#c62828}
 .mh{display:flex;gap:14px;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--line)}
 .mh .cv{width:52px;flex:none}.mh b{display:block;font-size:16px}.mh span{color:var(--mute);font-size:14px}
 </style>
@@ -345,16 +346,24 @@ body.dragging .drop{border-color:var(--acc);color:var(--acc)}
 <script>if(!window.pdfjsLib){window.__plCdn=1;document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"><\/script>')}</script>
 <script src="reader.js"></script>
 <link rel="stylesheet" href="stories.css">
+<link rel="stylesheet" href="library.css">
 <link rel="stylesheet" href="ask.css">
+<link rel="stylesheet" href="photos.css">
 <link rel="stylesheet" href="daily.css">
+<link rel="stylesheet" href="notes.css">
 <link rel="stylesheet" href="garden.css">
 <link rel="stylesheet" href="challenge.css">
 <link rel="stylesheet" href="glim.css">
 <link rel="stylesheet" href="game.css">
+<script src="epub.js"></script>
+<script src="library.js"></script>
 <script src="ai.js"></script>
 <script src="storyart.js"></script>
 <script src="stories.js"></script>
 <script src="ask.js"></script>
+<script src="photos.js"></script>
+<script src="limits.js"></script>
+<script src="notes.js"></script>
 <script src="daily.js"></script>
 <script src="flowers.js"></script>
 <script src="glim.js"></script>

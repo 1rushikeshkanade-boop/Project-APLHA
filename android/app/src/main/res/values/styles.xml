@@ -1,0 +1,10 @@
+<resources>
+    <color name="splash">#111214</color>
+    <color name="icon_background">#0a7d86</color>
+    <style name="Theme.Paperlight" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/splash</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>

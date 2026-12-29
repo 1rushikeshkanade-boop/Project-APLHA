@@ -4,7 +4,8 @@ A PDF reader for the phone that can turn a chapter into a short illustrated stor
 
 | Folder | What it holds |
 |---|---|
-| `web/` | The app's page. No build step: `index.html`, `reader.js` (library, subject shelves, reading), `ai.js` (key, models, the one request function), `stories.js` (chapter stories and the player), `ask.js` (questions and idea animations), `storyart.js` (cut-paper drawings), `daily.js` (the Today page), `garden.js`, `flowers.js` and `art/` (the garden), `glim.js` (the character), `challenge.js` (friend challenges) |
+| `web/` | The app's page. No build step: `index.html`, `reader.js` (library, subject shelves, reading), `ai.js` (key, models, the one request function), `stories.js` (chapter stories and the player), `ask.js` (questions and idea animations), `storyart.js` (cut-paper drawings), `daily.js` (the Today page), `notes.js` (short notes), `garden.js`, `flowers.js` and `art/` (the garden), `glim.js` (the character), `challenge.js` (friend challenges), `library.js` and `epub.js` (free libraries), `photos.js` (paper books from photos) |
+| `android/` | The Android app around the page, with daily time limits for social apps. See its README |
 | `tests/` | Browser tests and the test plan |
 | `tools/` | `art/` renders the pictures. The rest bundles Anthropic's official SDK into `web/anthropic.min.js` |
 
@@ -16,6 +17,17 @@ A PDF reader for the phone that can turn a chapter into a short illustrated stor
 
 The key is kept by the Android app's secure storage (`PLNative.secretSet` / `secretGet`), or in the browser's storage when there is no app around the page. Never commit a key. Model names and prices are at the top of `web/ai.js`.
 
+## How the Free library works
+
+The reader searches two libraries that give books away and downloads what they choose. Paperlight has no server and hosts no books.
+
+1. The search runs on the phone, in `web/free/gutenberg.txt` (classics) and `web/free/oapen.txt` (open access books). These are the libraries' own lists, shortened by `tools/library/build.py`. Run it again now and then for new books. Neither library is asked anything during a search: Gutenberg blocks automated searches, and OAPEN's search interface is closed to the public.
+2. **Copyright.** Gutenberg checks United States law only. The list therefore keeps a classic only when everyone Gutenberg names on it (author, translator, editor) died by 1945, which covers India (60 years) and countries with up to 80. Books with an unknown date are left out. From OAPEN only books with a Creative Commons licence are listed.
+3. A download goes through the Android app (`library/FreeLibraries.kt`), because the libraries don't let web pages read their files. The page asks for `library/gutenberg/<number>` or `library/oapen/<file>`; no other address can be reached. `PLNative.libraries()` tells the page that this exists.
+4. OAPEN hands over a PDF, which is kept as it is. Gutenberg hands over an EPUB. `epub.js` cleans it, lets the browser lay it out in pages for a phone, and writes a PDF with chapters, so stories, Ask, notes and search work as with any other book.
+
+Users download from the library themselves. Before charging money for the app, read [Project Gutenberg's licence](https://www.gutenberg.org/policy/license.html) on the use of its name.
+
 ## How Ask works
 
 **Nothing is generated until its button is pressed, and one press is one paid request.** `PLAI.ask` is called only from Convert, Get answer, Answer again and Show animation. Keep it that way for new AI features; `tests/ask.test.cjs` checks it.
@@ -24,6 +36,17 @@ The key is kept by the Android app's secure storage (`PLNative.secretSet` / `sec
 2. A page can also be sent as a picture, for formulas, figures and scans. This is on by default for books on a science shelf.
 3. An answer comes back as short JSON. An animation comes back in a line format (see `I_SYSTEM` in `web/ask.js`) that names a moving picture for each step, such as `particles` or `graph`. `storyart.js` draws and moves it.
 4. Both are kept in the `answers` store on the phone. Opening them, or asking the same question again, makes no request.
+
+## How paper books work
+
+`photos.js` turns photos of a chapter into a book in the library. It uses no AI and makes no request.
+
+1. Each photo goes to `PLNative.readPhoto(id, base64Jpeg)`. The Android app reads the words with Google's ML Kit on the phone and answers with `plPhotoText(id, json)`: `{"lines":[{"t","x","y","w","h","a"}]}` in pixels, `a` being the slope in degrees, or `{"error"}`. A sideways photo is turned and read again.
+2. A photo of an open book is cut at the spine into two pages. `tidyLines` levels the lines, straightens the margins and drops page numbers and running titles, so that text view finds whole paragraphs.
+3. The book is saved as an ordinary PDF: the page pictures, their words as an invisible layer, and one entry in the contents per chapter. Reading, search, stories and Ask therefore need nothing special. The `files` record also has `photo`, which says where each picture is in the PDF, so that a later chapter can be added at the end.
+4. Pages wait in the `files` store as `photo-draft-…` until the chapter is saved, because Android may close Paperlight while the camera is open.
+
+In a browser without the app the pages are kept as pictures only. The recognition covers languages in Latin letters.
 
 ## How Today works
 
@@ -35,7 +58,7 @@ A few parts need the Android app, and the page hides or explains them when a fun
 
 | Function | What it does |
 |---|---|
-| `PLNative.setReminders(json)` | Replaces all reminders. `{"items":[{"id","tag","time":"09:00","days":[1],"title","text","doneDay":"2026-12-29"}]}`. `days` are weekdays with Sunday as 0, and daily when missing. An item stays quiet on its `doneDay`, because its task is finished. A new notification replaces the one with the same `tag` |
+| `PLNative.setReminders(json)` | Replaces all reminders, so `daily.js` also sends those for short notes. `{"items":[{"id","tag","time":"09:00","days":[1],"title","text","doneDay":"2026-12-29"}]}`. `days` are weekdays with Sunday as 0, and daily when missing. An item stays quiet on its `doneDay`, because its task is finished. A new notification replaces the one with the same `tag`. An item with a `date`, such as `"2026-12-30"`, comes on that day only |
 | `PLNative.exactState()` | `"on"` when reminders may be exact, otherwise `"ask"` |
 | `PLNative.askExact()` | Opens the "Alarms & reminders" setting |
 | `PLNative.reminderState()` | `"on"`, `"off"` or `"ask"` |
@@ -45,7 +68,17 @@ A few parts need the Android app, and the page hides or explains them when a fun
 
 Other parts of the page can follow what the user finishes: after each change `daily.js` sends a `pl-day` event with the day, and `PLDaily.facts(day)` returns `{water, workout, am, pm}`.
 
-The app calls `plOpenToday()` when a reminder is tapped and `plRemindersChanged()` when the user returns to it.
+The app calls `plOpenToday(id)` when a reminder is tapped, with the `id` of its item, and `plRemindersChanged()` when the user returns to it.
+
+## How short notes work
+
+`notes.js` keeps notes of up to 300 letters in the `notes` store, each with the book's id and title and the page. A note outlives its book. There is no AI and no request; the sentences offered while writing come from the page's own text.
+
+- Today shows one note a day: the one a notification brought, or else one that changes daily.
+- Reminders are off until the user switches them on, and are offered once, after the first note. The settings are in `C.rems.notes` in `daily.js`.
+- The page picks the times and notes itself, for 60 days ahead, so notifications keep coming while the app stays closed. After 60 days without opening Paperlight they stop. `plan` keeps the result in `localStorage` under `pl.notePlan` and makes it longer when half is used up.
+- The chosen hours are split into one part for each reminder of the day, with a random minute in each. Every note has its turn before one comes back.
+- An item's id is `note/<note>/<time>`. A tap hands it back, and Today shows that note.
 
 ## How the look works
 
@@ -65,15 +98,15 @@ A finished task plants a flower and earns coins, and coins buy other flowers. `g
 - When the page starts, the garden only adds what is missing, so changing a goal later does not take flowers from earlier days.
 - Coins exist only in the app. They are not money and cannot be bought.
 
+### Its pictures
+
+Every picture in `web/art/` is rendered in 3D with Blender from the scripts in `tools/art/`, with one camera and one light, so they fit together. To add a flower, write its function in `flowers.py`, add its name to `ALL`, and follow the README there.
+
 ## How friend challenges work
 
 There is no server and no account, by Rushikesh's choice. `challenge.js` puts a card on Today and keeps everything in `localStorage` under `pl.challenges`. **Friends see progress only when it is sent to them.** A message has a readable part for anyone, and a last line starting `PL1:` that another Paperlight reads when the message is pasted. The first message is also the invitation. The line holds the challenge, the sender's name, their tasks and one bit per task and day; nothing else from Today is in it. `readLine` treats it as untrusted and keeps only known shapes. A newer message from the same person replaces the older one.
 
 A task linked to water, workout or skincare follows `PLDaily.facts(day)` after each `pl-day` event. Ticking a typed task dispatches `pl-task` on `window` with `{id, day, done, title}`.
-
-### Its pictures
-
-Every picture in `web/art/` is rendered in 3D with Blender from the scripts in `tools/art/`, with one camera and one light, so they fit together. To add a flower, write its function in `flowers.py`, add its name to `ALL`, and follow the README there.
 
 ## How Glim works
 

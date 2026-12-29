@@ -1,0 +1,302 @@
+{
+"lines": [
+{
+"t": "2",
+"x": 229,
+"y": 190,
+"w": 13,
+"h": 21,
+"a": 0
+},
+{
+"t": "THE ART OF WAR",
+"x": 277,
+"y": 167,
+"w": 229,
+"h": 39,
+"a": -4.174003601074219
+},
+{
+"t": "The Commander stands for the virtues of wisdom",
+"x": 284,
+"y": 265,
+"w": 833,
+"h": 53,
+"a": -1.2476214170455933
+},
+{
+"t": "sincerity, benevolence, courage and strictness.",
+"x": 241,
+"y": 316,
+"w": 670,
+"h": 67,
+"a": -2.6532680988311768
+},
+{
+"t": "By method and discipline are to be understood the",
+"x": 308,
+"y": 371,
+"w": 824,
+"h": 55,
+"a": -1.2650748491287231
+},
+{
+"t": "marshaling of the army in its proper subdivisions, the",
+"x": 250,
+"y": 422,
+"w": 883,
+"h": 63,
+"a": -1.6426533460617065
+},
+{
+"t": "graduations of rank among the officers, the maintenance of",
+"x": 263,
+"y": 473,
+"w": 873,
+"h": 76,
+"a": -0.9403254389762878
+},
+{
+"t": "roads by which supplies may reach the army, and the control",
+"x": 258,
+"y": 528,
+"w": 876,
+"h": 60,
+"a": -1.488540768623352
+},
+{
+"t": "of military expenditure.",
+"x": 261,
+"y": 592,
+"w": 339,
+"h": 58,
+"a": -3.647832155227661
+},
+{
+"t": "These five heads should be familiar to every general: he",
+"x": 311,
+"y": 635,
+"w": 829,
+"h": 53,
+"a": -1.2087273597717285
+},
+{
+"t": "who knows them will be victorious; he who knows them not",
+"x": 291,
+"y": 677,
+"w": 856,
+"h": 75,
+"a": -1.5706133842468262
+},
+{
+"t": "will fail.",
+"x": 272,
+"y": 764,
+"w": 119,
+"h": 39,
+"a": -4.863854885101318
+},
+{
+"t": "All warfare is based on deception. Hence, when able to",
+"x": 345,
+"y": 795,
+"w": 801,
+"h": 49,
+"a": -1.0122801065444946
+},
+{
+"t": "attack, we must seem unable; when using our forces, we",
+"x": 294,
+"y": 843,
+"w": 859,
+"h": 65,
+"a": -1.0643420219421387
+},
+{
+"t": "must seem inactive; when we are near, we must make the",
+"x": 309,
+"y": 898,
+"w": 844,
+"h": 63,
+"a": -1.3491287231445312
+},
+{
+"t": "enemy believe we are far away; when far away, we must",
+"x": 301,
+"y": 948,
+"w": 852,
+"h": 74,
+"a": -1.5450794696807861
+},
+{
+"t": "make him believe we are near.",
+"x": 293,
+"y": 1010,
+"w": 428,
+"h": 55,
+"a": -3.2399356365203857
+},
+{
+"t": "Hold out baits to entice the enemy. Feign disorder, and",
+"x": 343,
+"y": 1058,
+"w": 811,
+"h": 53,
+"a": -1.15166437625885
+},
+{
+"t": "crush him.",
+"x": 300,
+"y": 1131,
+"w": 142,
+"h": 40,
+"a": -4.964926242828369
+},
+{
+"t": "LAYING PLANS",
+"x": 1440,
+"y": 136,
+"w": 198,
+"h": 44,
+"a": -4.827413082122803
+},
+{
+"t": "3",
+"x": 1676,
+"y": 140,
+"w": 13,
+"h": 18,
+"a": 0
+},
+{
+"t": "If he is secure at all points, be prepared for him. If he js",
+"x": 1485,
+"y": 235,
+"w": 840,
+"h": 53,
+"a": -1.1763873100280762
+},
+{
+"t": "in superior strength, evade him.",
+"x": 1435,
+"y": 288,
+"w": 461,
+"h": 69,
+"a": -4.012627124786377
+},
+{
+"t": "If your opponent is of choleric temper, seek to iritate",
+"x": 1486,
+"y": 340,
+"w": 837,
+"h": 57,
+"a": -1.5144250392913818
+},
+{
+"t": "him. Pretend to be weak, that he may grow arrogant.",
+"x": 1439,
+"y": 395,
+"w": 758,
+"h": 54,
+"a": -1.4408130645751953
+},
+{
+"t": "If he is taking his ease, give him no rest. If his forces ara",
+"x": 1488,
+"y": 442,
+"w": 832,
+"h": 59,
+"a": -1.7777535915374756
+},
+{
+"t": "united, separate them.",
+"x": 1440,
+"y": 510,
+"w": 314,
+"h": 55,
+"a": -3.9023945331573486
+},
+{
+"t": "Atack him where he is unprepared, appear where you",
+"x": 1491,
+"y": 555,
+"w": 827,
+"h": 50,
+"a": -0.9728891849517822
+},
+{
+"t": "are not expected.",
+"x": 1442,
+"y": 622,
+"w": 241,
+"h": 50,
+"a": -4.492344379425049
+},
+{
+"t": "Now the general who wins a battle makes many",
+"x": 1513,
+"y": 648,
+"w": 805,
+"h": 80,
+"a": -1.7517642974853516
+},
+{
+"t": "calculations in his temple",
+"x": 1443,
+"y": 716,
+"w": 401,
+"h": 58,
+"a": -3.3534228801727295
+},
+{
+"t": "ere the battle is fought. The",
+"x": 1866,
+"y": 717,
+"w": 450,
+"h": 36,
+"a": 0
+},
+{
+"t": "general who loses a battle makes but few calculations",
+"x": 1458,
+"y": 749,
+"w": 859,
+"h": 85,
+"a": -2.0606977939605713
+},
+{
+"t": "beforehand. Thus do many calculations lead to victory, and",
+"x": 1459,
+"y": 809,
+"w": 852,
+"h": 74,
+"a": -1.3147923946380615
+},
+{
+"t": "few calculations to defeat: how much more no calculation at",
+"x": 1458,
+"y": 858,
+"w": 858,
+"h": 74,
+"a": -1.5008925199508667
+},
+{
+"t": "all! It is by attention to this point that I can foresee who is",
+"x": 1461,
+"y": 919,
+"w": 849,
+"h": 60,
+"a": -1.7065503597259521
+},
+{
+"t": "likely to win or lose.",
+"x": 1448,
+"y": 985,
+"w": 291,
+"h": 54,
+"a": -4.514911651611328
+}
+],
+"W": 2600,
+"H": 1900
+}

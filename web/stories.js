@@ -86,7 +86,7 @@ let failed='';
 async function convert(c){if(job)return;const book=R.book,J=job={c,bookId:book.id,scenes:0,ctl:new AbortController()};failed='';paintSheet();onPage();
   try{
     const {text:chapter,words}=await chapterText(c);
-    if(words<120)throw new AIError('These pages have almost no text to read. They are probably scanned pictures, which Paperlight cannot convert yet.');
+    if(words<120)throw new AIError(book.photos?'Paperlight found almost no words in these photos. Take sharper photos of the pages and add the chapter again.':'These pages have almost no text to read. They are probably scanned pictures, which Paperlight cannot convert yet.');
     if(chapter.length>AI.MAX_CHARS)throw new AIError('That is too much for one story. Choose fewer pages, about one chapter.');
     const {raw,cost,model}=await AI.ask({noun:'story',system:SYSTEM,maxTokens:8000,effort:'low',signal:J.ctl.signal,
       content:`Book: ${book.title}${book.author?` by ${book.author}`:''}\nChapter: ${c.title}\n\n<chapter>\n${chapter}</chapter>\n\nMake the story of this chapter.`,
@@ -157,7 +157,7 @@ function cards(s){const key={place:'idea',things:[{kind:s.symbol,at:'center',siz
 function play(s){if(!s)return;AI.unpill();P.s=s;P.cards=s.cards||cards(s);box.setAttribute('aria-label',s.cards?'Animation':'Chapter story');P.auto=false;box.hidden=false;window.PL.closeChrome();q('.st-stage').replaceChildren();q('.st-bars').innerHTML=P.cards.map(()=>'<i></i>').join('');if(!R.open)nat('immersive',true);show(0);q('.st-x').focus({preventScroll:true})}
 function stop(){if(box.hidden)return;clearTimeout(P.timer);box.hidden=true;q('.st-stage').replaceChildren();P.s=null;if(!R.open)nat('immersive',false);onPage();repaintTab()}
 function show(i){const n=P.cards.length;if(i<0||i>=n)return;P.i=i;const c=P.cards[i],st=q('.st-stage'),art=ART.render(c.art,P.s.id+i);
-  for(const k of ['--front','--glow','--lit'])box.style.setProperty(k,art.style.getPropertyValue(k));nat('bars',art.style.getPropertyValue('--front'));
+  for(const k of ['--front','--glow','--lit'])box.style.setProperty(k,art.style.getPropertyValue(k));nat('bars',art.style.getPropertyValue('--front'),art.style.getPropertyValue('--front'));
   const old=[...st.children];st.append(art);setTimeout(()=>old.forEach(o=>o.remove()),460);
   const t=q('.st-text');t.className='st-text'+(c.cover?' st-cover':c.end?' st-last':'');t.scrollTop=0;
   t.innerHTML=`<h2>${esc(c.heading)}</h2>`+(c.end?`<ul>${c.list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="st-end">${P.s.start&&R.open?`<button data-p="read">${P.s.cards?'Back to the page':'Read the chapter'}</button>`:'<button data-p="close">Close</button>'}<button data-p="again">Play again</button></div>`:`<p>${esc(c.text)}</p>`);
@@ -205,6 +205,6 @@ Your body burns food slowly with the air you breathe. You give out carbon dioxid
 for(const x of SAMPLE.scenes)x.page=0;
 
 window.PLStories={onPage,play,chapterHere,chapterText,paintTab,playing:()=>!box.hidden,back(){if(box.hidden)return false;stop();return true},onClose(){stop();target=null},
-  async forget(bookId){for(const [id,s] of saved)if(s.bookId===bookId){saved.delete(id);await DB.del('stories',id)}}};
+  async forget(bookId,from=0){for(const [id,s] of saved)if(s.bookId===bookId&&s.end>=from){saved.delete(id);await DB.del('stories',id)}}};
 paintSettings();
 }
