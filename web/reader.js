@@ -18,8 +18,8 @@ const LS={get(k,d){try{const v=localStorage.getItem('pl.'+k);return v?JSON.parse
 const DEF={theme:'white',bright:100,warm:0,autoNight:false,mode:'page',font:'literata',size:5,lh:1,margin:1,align:'justify',fit:'page',anim:true,awake:true,clock:true,prog:0};
 const S=Object.assign({},DEF,LS.get('settings',{}));
 const saveS=()=>LS.set('settings',S);
-const V=Object.assign({view:'home',filter:'all',sort:'recent',list:false,shelves:false},LS.get('ui',{}));
-const saveV=()=>LS.set('ui',{view:V.view,filter:V.filter,sort:V.sort,list:V.list,shelves:V.shelves});
+const V=Object.assign({view:'home',filter:'all',sort:'recent',list:false,shelves:false,free:false},LS.get('ui',{}));
+const saveV=()=>LS.set('ui',{view:V.view,filter:V.filter,sort:V.sort,list:V.list,shelves:V.shelves,free:V.free});
 const FONTS={literata:['Literata','Literata,Georgia,serif'],classic:['Classic serif','Georgia,"Times New Roman",serif'],sans:['Inter','Inter,system-ui,sans-serif'],hyper:['Hyperlegible','"Atkinson Hyperlegible",Verdana,sans-serif']};
 const SIZES=[14,15,16,17,18,20,22,24,27,30];
 const LHS=[1.35,1.6,1.9], TMARG=[14,26,44], PMARG=[0,8,20];
@@ -59,7 +59,8 @@ const HILL='<svg class="hill" viewBox="0 0 400 60" preserveAspectRatio="none" ar
 const homeScene=(say,book='')=>`<div class="hm-scene"><p class="hm-say">${esc(say)}</p><div class="hm-row"><div class="hm-glim" aria-hidden="true">${window.Glim?window.Glim.svg('happy'):''}</div>${book}</div>${HILL}</div>`;
 function homeLine(b){const p=pctOf(b);if(b.finished)return 'You finished this one! What shall we read next?';if(!b.opened)return 'A new book! Shall we open it together?';if(p>=90)return 'Almost at the end. I can hardly wait!';if(p>=50)return 'More than halfway! Where were we?';return `Page ${b.page||1} is waiting for us.`}
 function renderHome(){const el=$('#homeBody');el.replaceChildren();
-  if(!books.length){el.innerHTML=homeScene('Hello, I am Glim! Bring me a book and I will hold the light.')+'<div class="gd-sheet"></div>';el.lastChild.append(emptyNode(),goalNode());paintGoal();return}
+  const free=window.PLFree?window.PLFree.homeHTML():'';
+  if(!books.length){el.innerHTML=homeScene('Hello, I am Glim! Bring me a book and I will hold the light.')+'<div class="gd-sheet"></div>';el.lastChild.append(emptyNode(),goalNode());el.lastChild.insertAdjacentHTML('beforeend',free);paintGoal();return}
   const reading=books.filter(b=>b.opened&&!b.finished).sort((a,b)=>b.opened-a.opened);
   const cur=reading[0]||[...books].sort((a,b)=>b.added-a.added)[0];
   const p=pctOf(cur),pl=(cur.pages||0)*(1-p/100),tl=left(pl);
@@ -68,7 +69,7 @@ function renderHome(){const el=$('#homeBody');el.replaceChildren();
   if(others.length)h+=`<h2 class="sec">Also reading</h2><div class="shelf">${others.map(cardHTML).join('')}</div>`;
   const recent=[...books].sort((a,b)=>b.added-a.added).filter(b=>b!==cur&&!others.includes(b)).slice(0,12);
   if(recent.length)h+=`<h2 class="sec">Recently added <button data-view="lib">See library</button></h2><div class="shelf">${recent.map(cardHTML).join('')}</div>`;
-  el.innerHTML=h+'</div>';paintGoal()}
+  el.innerHTML=h+free+'</div>';paintGoal()}
 const goalNode=()=>Object.assign(document.createElement('div'),{id:'readGoal'}),paintGoal=()=>{if(window.PLGarden)window.PLGarden.paintRead()};
 /* ---------- shelves by subject. A science subject lets Ask read formulas and figures from the page picture by default. ---------- */
 let subjects=LS.get('subjects',[]);const saveSubjects=()=>LS.set('subjects',subjects);
@@ -93,10 +94,13 @@ async function saveSubject(){const name=$('#sjName').value.replace(/\s+/g,' ').t
   if(subjects.some(s=>s.name!==sjOld&&s.name.toLowerCase()===name.toLowerCase())){toast('You already have that subject');return}
   const s=subjects.find(x=>x.name===sjOld);if(s){for(const b of books.filter(b=>b.subject===s.name))await setSubject(b,name);s.name=name;s.science=science}else subjects.push({name,science});
   saveSubjects();if(sjBook)await setSubject(sjBook,name);closeSheets();renderLibrary()}
-function renderLib(){const fin=books.filter(b=>b.finished).length;$('#libCount').textContent=books.length?`${bookCount(books.length)}${fin?`, ${fin} finished`:''}`:'No books yet';const seg=`<div class="seg" style="flex:1 0 100%"><button data-sj="view" data-on="" aria-pressed="${!V.shelves}">All books</button><button data-sj="view" data-on="1" aria-pressed="${V.shelves}">By subject</button></div>`;
+function renderLib(){const fin=books.filter(b=>b.finished).length;$('#libCount').textContent=books.length?`${bookCount(books.length)}${fin?`, ${fin} finished`:''}`:'No books yet';
+  const free=window.PLFree&&window.PLFree.count,tab=V.free&&free?'free':V.shelves?'1':'';
+  const seg=`<div class="seg" style="flex:1 0 100%">${[['','All books'],['1','By subject'],...(free?[['free','Free library']]:[])].map(([k,l])=>`<button data-sj="view" data-on="${k}" aria-pressed="${tab===k}">${l}</button>`).join('')}</div>`;
+  if(tab==='free'){$('#libTools').innerHTML=seg;window.PLFree.paint($('#libBody'));return}
   if(V.shelves&&books.length&&!$('#q').value.trim()){$('#libTools').innerHTML=seg;$('#libBody').innerHTML=shelvesHTML();return}
   const F=[['all','All'],['unread','Unread'],['reading','In progress'],['done','Finished']];
-  $('#libTools').innerHTML=(books.length?seg:'')+F.map(([k,l])=>`<button class="chip" data-filter="${k}" aria-pressed="${V.filter===k}">${l}</button>`).join('')+`<span class="sp"></span><select class="sel" id="sortSel" aria-label="Sort books"><option value="recent">Recent</option><option value="title">Title</option><option value="progress">Progress</option><option value="added">Date added</option></select><button class="ico" data-list="0" aria-label="Cover view" aria-pressed="${!V.list}">${ICON.grid}</button><button class="ico" data-list="1" aria-label="List view" aria-pressed="${V.list}">${ICON.list}</button>`;
+  $('#libTools').innerHTML=(books.length||free?seg:'')+F.map(([k,l])=>`<button class="chip" data-filter="${k}" aria-pressed="${V.filter===k}">${l}</button>`).join('')+`<span class="sp"></span><select class="sel" id="sortSel" aria-label="Sort books"><option value="recent">Recent</option><option value="title">Title</option><option value="progress">Progress</option><option value="added">Date added</option></select><button class="ico" data-list="0" aria-label="Cover view" aria-pressed="${!V.list}">${ICON.grid}</button><button class="ico" data-list="1" aria-label="List view" aria-pressed="${V.list}">${ICON.list}</button>`;
   $('#sortSel').value=V.sort;
   const q=$('#q').value.trim().toLowerCase();
   let L=books.filter(b=>V.filter==='all'||(V.filter==='unread'&&!b.opened&&!b.finished)||(V.filter==='reading'&&b.opened&&!b.finished)||(V.filter==='done'&&b.finished));
@@ -319,13 +323,13 @@ function openMenu(id){const b=books.find(x=>x.id===id);if(!b)return;
 
 /* import */
 async function makeCover(pdf){try{const pg=await pdf.getPage(1),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:360/v0.width}),c=document.createElement('canvas');c.width=Math.floor(v.width);c.height=Math.floor(v.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:v}).promise;return c.toDataURL('image/jpeg',.82)}catch(e){return ''}}
-async function addBuffer(name,size,buf,subject){const same=books.find(b=>b.name===name&&b.size===size);if(same){if(subject&&same.subject!==subject)await setSubject(same,subject);return 'dup'}
+async function addBuffer(name,size,buf,subject,free){const same=!free&&books.find(b=>b.name===name&&b.size===size);if(same){if(subject&&same.subject!==subject)await setSubject(same,subject);return 'dup'}
   const pdf=await loadDoc(new Uint8Array(buf.slice(0)));
   let title='',author='';try{const md=await pdf.getMetadata();title=String(md.info&&md.info.Title||'').trim();author=String(md.info&&md.info.Author||'').trim()}catch(e){}
   if(!title||title.length<2||/^(untitled|microsoft word|document\d*$)|\.(pdf|docx?|indd)$/i.test(title))title=name.replace(/\.pdf$/i,'').replace(/[_]+/g,' ').trim();
   const cover=await makeCover(pdf),pages=pdf.numPages;await pdf.destroy();
   const id='b'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-  const b={id,title,author,name,size,pages,added:Date.now(),opened:0,page:1,frac:0,finished:false,cover,bookmarks:[],subject:subject||''};
+  const b={id,title,author,name,size,pages,added:Date.now(),opened:0,page:1,frac:0,finished:false,cover,bookmarks:[],subject:subject||''};if(free){b.title=free.title;b.author=free.author||author;b.free=free.key}
   const ok=await DB.put('files',{id,data:buf});await DB.put('books',b);books.push(b);return ok?'ok':'mem'}
 async function importFiles(list,subject){const files=[...list].filter(f=>/pdf/i.test(f.type)||/\.pdf$/i.test(f.name));
   if(!files.length){toast('Choose PDF files');return}
@@ -335,6 +339,10 @@ async function importFiles(list,subject){const files=[...list].filter(f=>/pdf/i.
     try{const r=await addBuffer(f.name,f.size,await f.arrayBuffer(),subject);if(r==='dup')dup++;else{add++;if(r==='mem')mem=true}}catch(e){console.error(e);fail++;toast(`Couldn't add ${f.name}: ${e&&e.name==='PasswordException'?'it is password-protected':e&&e.message==='timeout'?'it took too long to read':'it may be damaged'}`,4500);await new Promise(r=>setTimeout(r,1800))}}
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   renderLibrary();if(fail&&!add&&!dup)return;toast(add?`Added ${add} book${add>1?'s':''}${dup?` · ${dup} already here`:''}${mem?' · this browser won\u2019t keep them after closing':''}`:(dup?'Already in your library':'Nothing added'),3200)}
+/* A book from a free library goes on the shelf of its subject, which is made when missing. */
+async function addFree(f,buf){if(!lib)throw new Error('no reader');const s=f.subject&&subjects.find(s=>s.name.toLowerCase()===f.subject.toLowerCase());
+  await addBuffer(f.title+'.pdf',buf.byteLength,buf,s?s.name:f.subject,f);if(f.subject&&!s){subjects.push({name:f.subject,science:!!(IDEAS.find(i=>i[0]===f.subject)||[])[1]});saveSubjects()}
+  renderLibrary();return books.find(b=>b.free===f.key)}
 async function addSample(){if(!lib){toast('The reader needs a connection the first time it loads.',4000);return}
   try{const bin=atob(SAMPLE),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const r=await addBuffer('Welcome to Paperlight.pdf',u.length,u.buffer);renderLibrary();if(r==='dup')toast('The guide book is already in your library');else{const b=books.find(x=>x.name==='Welcome to Paperlight.pdf');if(b)openBook(b.id)}}catch(e){console.error(e);toast('Could not add the guide book')}}
 
@@ -343,7 +351,7 @@ let addTo='';const pickFiles=(subject='')=>{addTo=subject;$('#file').click()};
 $('#addBtn').onclick=()=>chooseAdd();
 function chooseAdd(){$('#menuBody').innerHTML=`<div class="cv-h">Add a book</div><button class="mi" data-act="pdf"><span>PDF from this phone</span></button><button class="mi" data-ph="open"><span>Photos of a paper book<small>For a book you own on paper, one chapter at a time</small></span></button>`;openSheet('menuSheet')}
 $('#file').onchange=e=>{importFiles(e.target.files,addTo);e.target.value=''};
-$('#q').addEventListener('input',()=>{if(V.view!=='lib')setView('lib');renderLib()});
+$('#q').addEventListener('input',()=>{V.free=false;if(V.view!=='lib')setView('lib');renderLib()});
 $('#srchBtn').onclick=()=>{$('#top').classList.add('searching');$('#q').focus()};
 $('#q').addEventListener('blur',()=>{if(!$('#q').value)$('#top').classList.remove('searching')});
 addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('dragging')});
@@ -355,7 +363,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button,a,[
   if(d.act==='add'){chooseAdd();return}
   if(d.act==='pdf'){closeSheets();pickFiles();return}
   if(d.sj){const b=d.id&&books.find(x=>x.id===d.id);
-    if(d.sj==='view'){V.shelves=!!d.on;saveV();renderLib()}
+    if(d.sj==='view'){V.free=d.on==='free';if(!V.free)V.shelves=!!d.on;saveV();renderLib()}
     else if(d.sj==='add')pickFiles(d.name);else if(d.sj==='new')editSubject();else if(d.sj==='newfor')editSubject(null,b);else if(d.sj==='edit')editSubject(d.name);else if(d.sj==='choose')chooseSubject(d.id);
     else if(d.sj==='idea'){$('#sjName').value=d.name;$('#sjSci').setAttribute('aria-checked',d.sci==='1')}
     else if(d.sj==='sci')t.setAttribute('aria-checked',t.getAttribute('aria-checked')!=='true');
@@ -414,7 +422,7 @@ addEventListener('keydown',e=>{if(!R.open||(window.PLStories&&window.PLStories.p
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(R.open){const f=curFrac();R.cache.clear();R.frac=f;render(0)}},180)});
 
 /* ---------- what ai.js, stories.js and ask.js may use ---------- */
-window.PL={$,esc,clamp,toast,ask,nat,NAT,DB,R,LS,go,wake,pageText,openSheet,closeSheets,paintNav,isScience,setView,closeReader,openBook,renderLibrary,books:()=>books,setMode(m){if(S.mode!==m){S.mode=m;saveS()}},closeChrome:()=>rd.classList.remove('ui')};
+window.PL={$,esc,clamp,toast,ask,nat,NAT,DB,R,LS,go,wake,pageText,openSheet,closeSheets,paintNav,isScience,setView,closeReader,openBook,addFree,renderLibrary,books:()=>books,setMode(m){if(S.mode!==m){S.mode=m;saveS()}},showFree(){V.free=true;$('#q').value='';setView('lib');renderLib()},closeChrome:()=>rd.classList.remove('ui')};
 
 /* ---------- start ---------- */
 const ready=window.PL.ready=(async()=>{await DB.open();books=await DB.all();})();

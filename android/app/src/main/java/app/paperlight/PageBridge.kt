@@ -27,6 +27,9 @@ class PageBridge(private val activity: MainActivity) {
     /** Reads the words in a photo of a book page, then calls plPhotoText(id, json) in the page. */
     @JavascriptInterface fun readPhoto(id: String, jpeg: String) = activity.readPhoto(id, jpeg)
 
+    /** The page may offer downloads from the free libraries; see library/FreeLibraries. */
+    @JavascriptInterface fun libraries(): Boolean = true
+
     // ---- For the Today page
 
     @JavascriptInterface fun setReminders(json: String) = reminders.set(json)

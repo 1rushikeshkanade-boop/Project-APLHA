@@ -11,6 +11,9 @@ Run with `cd tests && npm install && npx playwright install chromium && npm test
 | Failures | Unclear message, half a story saved, a second charge | Browser with mock AI | 12 kinds of failure, no request without a press |
 | AI output | Script or unknown values from a book or the AI | Browser | Hostile story shown as plain text, a loosely written story still gets sensible pictures, stories saved by the first version still play |
 | Player | Stuck or cut off on small screens | Browser | Tap, swipe, keys, Back, autoplay, 4 screen sizes |
+| Free library: search | Books not found, searches sent to others | Browser | Titles, authors, translators, accents, odd characters, subjects, every suggested book present, no request |
+| Free library: download | Half a book saved, stuck, fetched twice, unclear failure | Browser with a stand-in for the app | Both libraries, 7 kinds of failure and trying again, cancel, closing the sheet, restart, remove |
+| Free library: making pages | Text lost, wrong chapters, a book that runs code | Browser, a small EPUB cut like Gutenberg's | Text, chapters, picture, formula, licence pages left out, scripts and outside pictures ignored |
 | Limits screen | Permission asked without consent, limits not saved | Browser with mock Android | Consent, declining, saving, undo; nothing outside the app |
 | Drawings | Broken picture, unreadable text | Browser | Every place, person, pose, thing, change and diagram; contrast of at least 7:1 |
 | Button rule | Money spent without a press | Browser, counts requests | Reading, opening every sheet, typing, choosing; one press is one request; double press; Convert follows it too |
@@ -53,6 +56,7 @@ Run with `cd tests && npm install && npx playwright install chromium && npm test
 
 - Opening WhatsApp from the Android app, and copying a message out of WhatsApp.
 - A real request to Anthropic: whether the key is accepted from the app, the true cost, and how good the stories, answers and animations are.
+- Real books from the libraries. On 2026-12-30 every suggested classic was downloaded and opened once by hand, and one PDF was fetched from OAPEN.
 - A real phone: camera cutout, Android's Back button, secure storage, speed of the animations.
 - Reminders arriving while Paperlight is closed, and real app times. The Android app does both.
 - Real photos of a real book. `make-photos.py` draws the pictures, and `fixtures/photos/*.json` is what ML Kit read from them on an Android 14 image (`PhotoTextTest` writes them to the app's files folder).
