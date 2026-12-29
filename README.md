@@ -57,6 +57,16 @@ A finished task plants a flower and earns coins, and coins buy other flowers. `g
 - When the page starts, the garden only adds what is missing, so changing a goal later does not take flowers from earlier days.
 - Coins exist only in the app. They are not money and cannot be bought.
 
+## How Glim works
+
+`glim.js` holds Paperlight's character, a paper lantern: the drawing, its lines, its sounds and its moves (in `glim.css`). It uses no AI and makes no request.
+
+- Each glass, set and skincare step gets a short reaction, on Today itself or popping up when Glim is out of sight. It never blocks a tap.
+- The first time water, a workout or a skincare routine is finished on a day, Glim floats down and hands over the coins. The coins are already saved by then, so closing the app early loses nothing. Repeating a task after an undo does not celebrate again.
+- Finishing all four adds one more celebration a day. Days in a row are worked out from the flowers.
+- Reactions and sounds can be switched off at the bottom of Garden. With reactions off, a line of text says what was earned.
+- `Glim.svg(mood, act)` returns every picture of the character.
+
 ## Map of the code
 
 [Graphify](https://github.com/Graphify-Labs/graphify) builds a searchable map of the code locally, without an API key:
