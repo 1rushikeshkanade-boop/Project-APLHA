@@ -33,9 +33,10 @@ Run with `cd tests && npm install && npx playwright install chromium && npm test
 | Challenges: ticking | Ticks lost or unfair | Browser, set clock | Linked tasks and undo, restart, start on 1 January, weekly tasks, late joiners |
 | Challenges: privacy | Personal data in a message, or a friend's text runs code | Browser | Message contents after logging water and weight, no request, hostile and broken messages |
 | Update from stage 2 | Books, stories or answers lost | Browser, real database | Upgrade from database version 3 |
-| Garden: coins | Paid twice, or lost | Browser, real database | Undo and redo, restart, new day, earlier days, changed goal, logs from before the garden |
+| Garden: coins | Paid twice, or lost | Browser, real database | Undo and redo, all four for the golden flower, restart, new day, earlier days, changed goal, logs from before the garden |
 | Garden: own and challenge tasks | A missed task disappears, endless coins | Browser, set clock | Daily and one-time tasks, limits, paid for the first 5 a day |
 | Garden: shop and planting | Charged without a flower, a flower overwritten | Browser | Cancel, taken place, too few coins, move, swap, full month, new year |
+| Garden: plants and islands | A plant shows the wrong stage, a tap lands on another tile | Browser, set clock | Growing with each glass, islands opening when promised, taps on six tiles, the sky by hour, every picture present |
 | Garden: layout | Unreadable, unreachable | Browser | 3 phone sizes, light and dark contrast, keyboard, Back |
 | Glim: reactions | Blocks a tap, reacts to nothing or to an undo | Browser | Water, sets, skincare, own tasks, refused input, in sight and out of sight |
 | Glim: celebrations | Coins lost or shown wrongly, stuck on screen | Browser, set clock | Once a day per task, the count, closing early, Back, two at once, all four, days in a row, sounds and switches, reduced motion, 3 phone sizes |
