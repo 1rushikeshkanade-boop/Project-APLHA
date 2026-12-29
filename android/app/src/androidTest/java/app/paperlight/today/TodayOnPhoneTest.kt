@@ -1,9 +1,14 @@
 package app.paperlight.today
 
+import android.app.NotificationManager
+import android.content.Context
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import androidx.core.content.edit
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.paperlight.MainActivity
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,6 +17,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /** What the Today page gets from a real phone. Needs instagram-standin installed. */
 @RunWith(AndroidJUnit4::class)
@@ -41,6 +49,45 @@ class TodayOnPhoneTest {
         assertFalse(context.packageName in ids)
         assertFalse(ids.any { "launcher" in it })
         assertNotNull(apps(json).first { it.getString("id") == STANDIN }.getString("name"))
+    }
+
+    /** Water and a note show together, and each opens Paperlight with its own id. */
+    @Test fun eachReminderOpensWithItsOwnId() {
+        shell("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
+        val now = LocalDateTime.now()
+        val time = now.toLocalTime().truncatedTo(ChronoUnit.MINUTES)
+        val ids = mapOf("water" to "water-1", "note" to "note/n1/$now \"quoted\"")
+        val reminders = Reminders(context)
+        val notifications = context.getSystemService(NotificationManager::class.java)
+        notifications.cancelAll()
+        reminders.set(JSONObject().put("items", JSONArray(ids.map { (tag, id) ->
+            JSONObject().put("id", id).put("tag", tag).put("title", tag).put("time", time)
+                .apply { if (tag == "note") put("date", now.toLocalDate()) }
+        } + JSONObject().put("id", "x").put("tag", "later").put("title", "later").put("time", time)
+            .put("date", now.toLocalDate().plusDays(1)))).toString())
+        // As if the alarm had been set for this minute.
+        context.getSharedPreferences("reminders", Context.MODE_PRIVATE).edit(commit = true) {
+            putLong("due", now.toLocalDate().atTime(time).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
+        }
+        reminders.showDue()
+        SystemClock.sleep(3_000)
+        val shown = notifications.activeNotifications
+            .filter { it.tag != null && it.tag != "ranker_group" } // Android's own summary of the others.
+            .associateBy { it.tag }
+        assertEquals(ids.keys, shown.keys)
+        for ((tag, id) in ids) {
+            val opened = instrumentation.addMonitor(MainActivity::class.java.name, null, false)
+            shown.getValue(tag).notification.contentIntent.send()
+            val activity = opened.waitForActivityWithTimeout(120_000)
+            assertNotNull("$tag did not open Paperlight", activity)
+            assertEquals(id, activity.intent.getStringExtra(Reminders.EXTRA_ID))
+            instrumentation.runOnMainSync(activity::finish)
+            instrumentation.removeMonitor(opened)
+            SystemClock.sleep(5_000)
+        }
+        reminders.set("""{"items":[]}""")
+        SystemClock.sleep(2_000)
+        assertTrue(notifications.activeNotifications.none { it.tag in ids })
     }
 
     @Test fun reminderState() {

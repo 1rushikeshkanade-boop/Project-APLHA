@@ -120,6 +120,7 @@ h2.sec button{font-size:14px;color:var(--acc);font-weight:600}
   <h1 class="pg" id="dayTitle">Today</h1>
   <div id="glimHome"></div>
   <div id="gardenSlot"></div>
+  <div id="notesSlot"></div>
   <div id="challengeSlot"></div>
   <div id="dayBody"></div>
 </main>
@@ -235,8 +236,8 @@ body.dragging .drop{border-color:var(--acc);color:var(--acc)}
 #slider{width:100%;accent-color:#0a7d86;height:30px}
 #botc .l2{display:flex;align-items:center;gap:12px;min-height:40px}
 #botc .l2 #chap{flex:1}
-#stBtn,#askBtn{flex:none;height:40px;padding:0 14px;border-radius:10px;background:var(--rink);color:var(--rbg);font-weight:600;font-size:14px}
-#askBtn{background:none;color:var(--rink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rink) 35%,transparent)}
+#stBtn,#askBtn,#noteBtn{flex:none;height:40px;padding:0 14px;border-radius:10px;background:var(--rink);color:var(--rbg);font-weight:600;font-size:14px}
+#askBtn,#noteBtn{background:none;color:var(--rink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rink) 35%,transparent)}
 #chap{font-size:13px;color:var(--rmute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #gotoF{display:flex;gap:8px;margin-top:8px}
 #gotoF input{flex:1;height:42px;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--rink) 25%,transparent);background:none;padding:0 12px;font-size:16px}
@@ -261,7 +262,7 @@ body.dragging .drop{border-color:var(--acc);color:var(--acc)}
   <footer id="botc" class="chrome">
     <div class="l1"><button id="pgLbl" aria-label="Go to page"></button><span id="pct"></span></div>
     <input type="range" id="slider" min="1" max="1" value="1" aria-label="Move through the book">
-    <div class="l2"><div id="chap"></div><button id="askBtn">Ask</button><button id="stBtn" hidden></button></div>
+    <div class="l2"><div id="chap"></div><button id="noteBtn">Note</button><button id="askBtn">Ask</button><button id="stBtn" hidden></button></div>
     <form id="gotoF" hidden><input id="gotoI" type="number" inputmode="numeric" min="1" placeholder="Page number" aria-label="Page number"><button>Go</button></form>
   </footer>
   <div id="warm"></div><div id="dim"></div>
@@ -349,6 +350,7 @@ body.dragging .drop{border-color:var(--acc);color:var(--acc)}
 <link rel="stylesheet" href="ask.css">
 <link rel="stylesheet" href="photos.css">
 <link rel="stylesheet" href="daily.css">
+<link rel="stylesheet" href="notes.css">
 <link rel="stylesheet" href="garden.css">
 <link rel="stylesheet" href="challenge.css">
 <link rel="stylesheet" href="glim.css">
@@ -358,6 +360,7 @@ body.dragging .drop{border-color:var(--acc);color:var(--acc)}
 <script src="ask.js"></script>
 <script src="photos.js"></script>
 <script src="limits.js"></script>
+<script src="notes.js"></script>
 <script src="daily.js"></script>
 <script src="flowers.js"></script>
 <script src="glim.js"></script>

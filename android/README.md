@@ -10,7 +10,7 @@ Shows `web/` across the whole screen, closes social apps when their daily time i
 | `limits/LimitsService` | Runs while an app has a limit; checks which app is open and covers it at the limit |
 | `limits/UsageToday`, `UsageTally` | Time used today, added up from Android's own usage record |
 | `limits/LimitsBridge` | `window.PLLimits`, used by `web/limits.js` |
-| `today/Reminders`, `ReminderTimes` | Reminders; only the next has an alarm. On time if the user allows exact alarms, otherwise within about 10 minutes, or an hour while the phone lies unused |
+| `today/Reminders`, `ReminderTimes` | Reminders, including those for short notes; only the next has an alarm. On time if the user allows exact alarms, otherwise within about 10 minutes, or an hour while the phone lies unused |
 | `today/AppTimes` | Time per app over the last week, for the Today page |
 | `instagram-standin/` | A test app that takes Instagram's place on an emulator. Never ship it |
 
