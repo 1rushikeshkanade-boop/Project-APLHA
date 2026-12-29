@@ -56,6 +56,17 @@ class ReminderTimesTest {
         assertEquals(emptyList<String>(), titles(water.map { it.copy(doneDay = today) }, "10:00", "10:20"))
     }
 
+    @Test fun `one with a date comes on that day only, however far away`() {
+        val note = reminder("16:40", "note").copy(date = today.plusDays(40))
+        assertEquals(at("16:40", today.plusDays(40)), nextReminder(listOf(note), at("08:00")))
+        assertEquals(at("21:00"), nextReminder(water + note, at("13:00")))
+        assertNull(nextReminder(listOf(note.copy(date = today.minusDays(1))), at("08:00")))
+        assertNull(nextReminder(listOf(note.copy(date = today)), at("16:40")))
+        assertEquals(emptyList<String>(), titles(listOf(note), "16:40", "16:45"))
+        assertEquals(emptyList<String>(), titles(listOf(note.copy(date = today.minusDays(3))), "16:40", "16:45"))
+        assertEquals(listOf("16:40"), titles(listOf(note.copy(date = today)), "16:40", "16:45"))
+    }
+
     @Test fun `an alarm from before midnight may come after it`() {
         val shown = remindersToShow(listOf(reminder("23:55")), at("23:55"), at("00:05", today.plusDays(1)))
         assertEquals(listOf("23:55"), shown.map { it.title })

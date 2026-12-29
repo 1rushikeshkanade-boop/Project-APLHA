@@ -35,6 +35,10 @@ Run with `cd tests && npm install && npx playwright install chromium && npm test
 | Challenges: messages | Friends see wrong or old progress | Browser, two phones | Invite, join, progress both ways, old and own messages, year-long challenge, cut-off text |
 | Challenges: ticking | Ticks lost or unfair | Browser, set clock | Linked tasks and undo, restart, start on 1 January, weekly tasks, late joiners |
 | Challenges: privacy | Personal data in a message, or a friend's text runs code | Browser | Message contents after logging water and weight, no request, hostile and broken messages |
+| Notes: writing | A note is lost, or belongs to the wrong page | Browser, real database | Book and page, restart, a sentence from the page, scanned page, half-written notes, letter limit, script shown as text |
+| Notes: reading | A note cannot be found again | Browser, set clock | One a day, another, the list, change, delete, Back, opening its page, a removed book |
+| Notes: reminders | None come, the same one again and again, or one without consent | Browser with a stand-in for the app, set clock | Asked once, permission, 60 days, random times in the chosen hours, every note has its turn, restart, days away, edited and deleted notes, tapping one |
+| Update from version 1.3 | Books or logs lost | Browser, real database | Upgrade from database version 5 |
 | Update from stage 2 | Books, stories or answers lost | Browser, real database | Upgrade from database version 3 |
 | Garden: coins | Paid twice, or lost | Browser, real database | Undo and redo, all four for the golden flower, restart, new day, earlier days, changed goal, logs from before the garden |
 | Garden: own and challenge tasks | A missed task disappears, endless coins | Browser, set clock | Daily and one-time tasks, limits, paid for the first 5 a day |

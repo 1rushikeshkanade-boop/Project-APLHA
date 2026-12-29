@@ -14,15 +14,23 @@ data class Reminder(
     val doneDay: LocalDate? = null,
     /** What it is about. A new reminder replaces the last one with the same tag. */
     val tag: String = "",
+    /** Shown on this day only, such as a short note that comes at a random time. */
+    val date: LocalDate? = null,
+    /** Handed back to the page when the user taps it. */
+    val id: String = "",
 ) {
     fun on(day: LocalDate, like: ZonedDateTime): ZonedDateTime? =
-        if (day.dayOfWeek in days && day != doneDay) day.atTime(time).atZone(like.zone) else null
+        if (day.dayOfWeek in days && day != doneDay && (date == null || day == date)) day.atTime(time).atZone(like.zone) else null
 }
 
 /** The next time any of these is due, strictly after [now]. */
 fun nextReminder(reminders: List<Reminder>, now: ZonedDateTime): ZonedDateTime? =
-    (0L..7L).asSequence() // Today again next week, for a weekly reminder whose time has passed.
-        .flatMap { ahead -> reminders.mapNotNull { it.on(now.toLocalDate().plusDays(ahead), now) } }
+    reminders.asSequence()
+        .flatMap { reminder ->
+            // Today again next week, for a weekly reminder whose time has passed.
+            val days = reminder.date?.let(::listOf) ?: (0L..7L).map(now.toLocalDate()::plusDays)
+            days.mapNotNull { reminder.on(it, now) }
+        }
         .filter { it.isAfter(now) }
         .minOrNull()
 

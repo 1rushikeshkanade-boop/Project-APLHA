@@ -25,8 +25,8 @@ const SIZES=[14,15,16,17,18,20,22,24,27,30];
 const LHS=[1.35,1.6,1.9], TMARG=[14,26,44], PMARG=[0,8,20];
 
 /* ---------- book database (IndexedDB, memory fallback) ---------- */
-const DB={db:null,ok:false,mem:{books:new Map(),files:new Map(),stories:new Map(),answers:new Map(),days:new Map(),sets:new Map(),photos:new Map(),garden:new Map()},
-  async open(){try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('paperlight',5);r.onupgradeneeded=()=>{for(const n of ['books','files','stories','answers','days','sets','photos','garden'])if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n,{keyPath:'id'})};r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();res(r.result)};r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))});this.ok=true}catch(e){this.ok=false}},
+const DB={db:null,ok:false,mem:{books:new Map(),files:new Map(),stories:new Map(),answers:new Map(),days:new Map(),sets:new Map(),photos:new Map(),garden:new Map(),notes:new Map()},
+  async open(){try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('paperlight',6);r.onupgradeneeded=()=>{for(const n of ['books','files','stories','answers','days','sets','photos','garden','notes'])if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n,{keyPath:'id'})};r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();res(r.result)};r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))});this.ok=true}catch(e){this.ok=false}},
   tx(st,mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction(st,mode);const q=fn(t.objectStore(st));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
   async all(st='books'){if(this.ok){try{return await this.tx(st,'readonly',s=>s.getAll())||[]}catch(e){}}return [...this.mem[st].values()]},
   async put(st,v){if(this.ok){try{await this.tx(st,'readwrite',s=>s.put(v));return true}catch(e){console.warn(e)}}this.mem[st].set(v.id,v);return false},

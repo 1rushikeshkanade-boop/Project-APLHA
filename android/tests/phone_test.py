@@ -223,6 +223,20 @@ def test_only_what_is_still_to_do_and_new_replaces_old():
         assert not reminder_shown(title), title
 
 
+def test_a_note_comes_on_its_own_day_only():
+    allow_exact(True)
+    tomorrow = sh("date -d @$(( $(date +%s) + 86400 )) +%F").strip()
+    at, _ = plan_reminders(
+        {"in": 3, "title": "Note for today", "tag": "note", "date": today(), "id": "note/n1/a"},
+        {"in": 3, "title": "Note for tomorrow", "tag": "other", "date": tomorrow, "id": "note/n2/b"},
+    )
+    wait_for("the alarm", lambda: (at, "0") in alarms())
+    sh(f"am kill {APP}")
+    wait_for("the note", lambda: reminder_shown("Note for today"), 100)
+    assert not reminder_shown("Note for tomorrow")
+    wait_for("tomorrow's alarm", lambda: (at, "0") in alarms())
+
+
 def test_keeps_a_backup_when_exact_alarms_are_taken_away():
     allow_exact(True)
     at, = plan_reminders({"in": 30, "title": "Time for water", "tag": "water"})
