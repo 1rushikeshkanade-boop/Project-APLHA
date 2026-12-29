@@ -33,6 +33,10 @@ function change(k,fn){const d=day(k);fn(d);days.set(k,d);kept(DB.put('days',d));
 /* What is finished on a day. The garden and the challenges read this after a 'pl-day' event. */
 const facts=k=>{const d=day(k);return{water:drunk(k)>=goalOn(k),workout:d.gymDone??setsOn(k).length>0,am:!!d.skin.amDone,pm:!!d.skin.pmDone}};
 
+/* How far along each task is on a day: {part: 0 to 1, text}. The garden grows its plants by it. */
+function progress(k){const f=facts(k),n=setsOn(k).length,skin=p=>{const T=C[p].length,d=f[p]?T:C[p].filter(s=>day(k).skin[p].includes(s)).length;return{part:f[p]?1:T?d/T:0,text:f[p]?'All steps done':T?`${d} of ${T} steps`:'No steps yet'}};
+  return{water:{part:f.water?1:drunk(k)/goalOn(k),text:`${litres(drunk(k))} of ${litres(goalOn(k))}`},workout:{part:f.workout?1:n?.5:0,text:n?`${n} set${n===1?'':'s'} logged`:'No sets yet'},am:skin('am'),pm:skin('pm')}}
+
 const drunk=k=>day(k).water.reduce((a,w)=>a+w.ml,0);
 const goalOn=k=>k===today()?C.goal:day(k).goal||C.goal;
 const setsOn=k=>sets.filter(s=>s.day===k).sort((a,b)=>a.t-b.t);
@@ -317,5 +321,5 @@ window.plRemindersChanged=resumed;
 /* Tapping a reminder opens Today. */
 window.plOpenToday=async()=>{await loaded;if(R.open)closeReader();closeSheets();sel=null;setView('day')};
 const loaded=window.PL.ready.then(async()=>{for(const d of await DB.all('days'))days.set(d.id,{...blank(d.id),...d});sets=await DB.all('sets');ready=true;syncReminders();paint()});
-window.PLDaily={paint,loaded,today,facts,cur,nice,water:k=>drunk(k)/goalOn(k),logged:()=>[...new Set([...days.keys(),...sets.map(s=>s.day)])]};
+window.PLDaily={paint,loaded,today,facts,cur,nice,water:k=>drunk(k)/goalOn(k),glass:()=>C.glass,litres,progress,logged:()=>[...new Set([...days.keys(),...sets.map(s=>s.day)])]};
 }

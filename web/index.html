@@ -31,7 +31,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 <body>
 
 <style>
-#app{min-height:100%;display:flex;flex-direction:column;padding-bottom:calc(64px + var(--sb))}
+#app{overflow-x:clip;min-height:100%;display:flex;flex-direction:column;padding-bottom:calc(64px + var(--sb))}
 .top{position:sticky;top:0;z-index:5;background:var(--bg);color:var(--ink);padding:calc(var(--st) + 10px) 16px 12px}
 .top .row{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:12px}
 .brand{font:600 22px/1 Literata,Georgia,serif;letter-spacing:.2px;margin-right:auto;display:flex;align-items:center;gap:8px}
@@ -45,7 +45,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .srch{display:none;width:40px;height:40px;align-items:center;justify-content:center}
 @media(max-width:520px){.srch{display:flex}}
 .wrap{max-width:1100px;width:100%;margin:0 auto;padding:0 16px}
-h1.pg{font:600 34px/1.1 Literata,Georgia,serif;margin:22px 0 14px}
+h1.pg{font:800 36px/1.1 'Baloo 2',Inter,sans-serif;margin:22px 0 14px}
 h2.sec{font:600 19px/1.2 Inter,sans-serif;margin:28px 0 12px;display:flex;justify-content:space-between;align-items:baseline}
 h2.sec button{font-size:14px;color:var(--acc);font-weight:600}
 </style>
@@ -66,8 +66,10 @@ h2.sec button{font-size:14px;color:var(--acc);font-weight:600}
 .hero .au{color:var(--mute);margin:0 0 16px}
 .bar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
 .hero .nums{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute);margin:8px 0 18px;flex-wrap:wrap}
-.btn{height:46px;padding:0 22px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600;display:inline-flex;align-items:center;gap:8px}
-.btn.ghost{background:none;color:var(--ink);border:1.5px solid var(--line)}
+/* Buttons stand up from the page and press down under a finger. */
+.btn{--lip:#064f56;height:46px;padding:0 22px;border-radius:15px;background:#0a7d86;color:#fff;font:700 17px/1 'Baloo 2',Inter,sans-serif;display:inline-flex;align-items:center;gap:8px;box-shadow:0 4px 0 var(--lip);margin-bottom:4px;transition:transform .07s,box-shadow .07s}
+.btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 0 0 var(--lip)}
+.btn.ghost{--lip:light-dark(#d3d8dc,#31353c);background:light-dark(#fff,#1a1d23);color:var(--ink);border:2px solid var(--lip)}
 @media(max-width:560px){.hero{grid-template-columns:minmax(0,110px) minmax(0,1fr);gap:16px;padding:16px;align-items:center}.hero .btn{width:100%;justify-content:center;grid-column:1/-1}.hero .act{grid-column:1/-1}}
 .shelf{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
 .shelf .card{flex:0 0 118px;scroll-snap-align:start}
@@ -123,7 +125,7 @@ h2.sec button{font-size:14px;color:var(--acc);font-weight:600}
 </main>
 
 <main id="v-garden" class="wrap view" hidden>
-  <h1 class="pg">Garden</h1>
+  <h1 class="vh">Garden</h1>
   <div id="gardenBody"></div>
 </main>
 
@@ -147,9 +149,10 @@ h2.sec button{font-size:14px;color:var(--acc);font-weight:600}
 
 <style>
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:var(--sb)}
-.nav button{flex:0 1 160px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:500;color:var(--mute)}
-.nav button[aria-current=page]{color:var(--ink)}
-.nav button[aria-current=page] svg{stroke-width:2.3}
+.nav button{flex:0 1 160px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 13px/1 'Baloo 2',Inter,sans-serif;color:var(--mute)}
+.nav button[aria-current=page]{color:light-dark(#086d75,#4fc6d0)}
+.nav button[aria-current=page] svg{stroke-width:2.5;animation:navHop .34s ease-out}
+@keyframes navHop{40%{transform:translateY(-6px) scale(1.12)}}
 </style>
 <nav class="nav" id="nav">
   <button data-view="home" aria-current="page"><svg class="i" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-6h-5v6H4z"/></svg>Home</button>

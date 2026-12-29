@@ -100,7 +100,7 @@ function renderLib(){const seg=`<div class="seg" style="flex:1 0 100%"><button d
   if(!books.length){el.replaceChildren(emptyNode());return}
   el.innerHTML=L.length?`<div class="grid${V.list?' list':''}">${L.map(cardHTML).join('')}</div>`:`<p class="none">No books match.</p>`}
 function renderLibrary(){renderHome();renderLib();renderMore()}
-function setView(v){V.view=v;saveV();for(const id of ['home','lib','day','garden','more'])$('#v-'+id).hidden=id!==v;if(v==='day'&&window.PLDaily)window.PLDaily.paint();if(window.PLGarden)window.PLGarden.shown(v);for(const b of document.querySelectorAll('#nav button'))b.setAttribute('aria-current',b.dataset.view===v?'page':'false');scrollTo(0,0)}
+function setView(v){V.view=v;saveV();document.body.dataset.view=v;for(const id of ['home','lib','day','garden','more'])$('#v-'+id).hidden=id!==v;if(v==='day'&&window.PLDaily)window.PLDaily.paint();if(window.PLGarden)window.PLGarden.shown(v);for(const b of document.querySelectorAll('#nav button'))b.setAttribute('aria-current',b.dataset.view===v?'page':'false');scrollTo(0,0)}
 
 /* ---------- settings controls (used in the Aa sheet and the Settings tab) ---------- */
 const AATABS=[['themes','Themes'],['font','Font'],['layout','Layout'],['more','More']];
