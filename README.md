@@ -58,6 +58,10 @@ The app calls `plOpenToday(id)` when a reminder is tapped, with the `id` of its 
 - The chosen hours are split into one part for each reminder of the day, with a random minute in each. Every note has its turn before one comes back.
 - An item's id is `note/<note>/<time>`. A tap hands it back, and Today shows that note.
 
+## How the look works
+
+`game.css` loads last and gives every screen the same look: the garden's sky and hill on top, tiles and buttons that press down, Baloo 2, and one set of colours for light and dark. New screens should use its shared classes (`.btn`, `.chip`, `.seg`, `.box`, `.sw`, `.mi`, `.sheetp`, `h2.sec`) and variables (`--paper`, `--edge`, `--track`, `--soft`, `--leaf`, `--gold`). The page of an open book is left alone on purpose.
+
 ## How the garden works
 
 A finished task plants a flower and earns coins, and coins buy other flowers. `garden.js` holds the rules and prices, `flowers.js` the drawings.
@@ -68,6 +72,7 @@ A finished task plants a flower and earns coins, and coins buy other flowers. `g
 - On Today, `PLDaily.progress(day)` decides whether a plant is a seed, a sprout, a bud or in bloom. The sky follows the clock (`Glim.sky`).
 - Each flower is one record in the `garden` store. Its id holds the day and the task, so a task can pay only once a day. Undoing a task switches the record off.
 - The coin total is never stored. It is what the flowers earned minus what the bought ones cost.
+- Reading pays too: the daily reading goal (15 minutes unless changed) grows a paper flower and pays 10 coins, and a book read to its last page pays 30, once per book. It is not one of the four tasks for the golden flower. Nothing is celebrated while a book is open: it waits for `pl-closed`.
 - When the page starts, the garden only adds what is missing, so changing a goal later does not take flowers from earlier days.
 - Coins exist only in the app. They are not money and cannot be bought.
 

@@ -50,27 +50,34 @@ function coverHTML(b){return b.cover?`<img class="cv" src="${esc(b.cover)}" alt=
 
 /* ---------- library views ---------- */
 const ICON={dots:'<svg class="i" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></svg>',grid:'<svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>',list:'<svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'};
-function cardHTML(b){const p=pctOf(b);const badge=b.finished?'<span class="done">READ</span>':(!b.opened?'<span class="new">NEW</span>':'');
+function cardHTML(b){const p=pctOf(b);const badge=b.finished?'<span class="done">Read</span>':(!b.opened?'<span class="new">New</span>':'');
   const sub=b.finished?'Finished':(!b.opened?(b.pages+' pages'):p+'% read');
-  return `<div class="card"><button class="open" data-open="${esc(b.id)}" aria-label="Open ${esc(b.title)}">${coverHTML(b)}${badge}</button>${b.opened&&!b.finished?`<div class="bar"><i style="width:${p}%"></i></div>`:''}<div class="t">${esc(b.title)}</div><div class="s">${esc(b.author?b.author+' · ':'')}${sub}</div><button class="dots" data-menu="${esc(b.id)}" aria-label="Options for ${esc(b.title)}">${ICON.dots}</button></div>`}
+  return `<div class="card"><button class="open" data-open="${esc(b.id)}" aria-label="Open ${esc(b.title)}">${coverHTML(b)}${badge}</button>${b.opened&&!b.finished?`<div class="bar"><i style="width:${p}%"></i></div>`:''}<div class="t">${esc(b.title)}</div><div class="s">${b.author?`<span class="by">${esc(b.author)}</span>`:''}${sub}</div><button class="dots" data-menu="${esc(b.id)}" aria-label="Options for ${esc(b.title)}">${ICON.dots}</button></div>`}
 function emptyNode(){return $('#tEmpty').content.cloneNode(true)}
+const HILL='<svg class="hill" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26C90 0 310 0 400 26V60H0z"/></svg>';
+/* The scene on top of Home: Glim and the book being read, standing on the same hill. */
+const homeScene=(say,book='')=>`<div class="hm-scene"><p class="hm-say">${esc(say)}</p><div class="hm-row"><div class="hm-glim" aria-hidden="true">${window.Glim?window.Glim.svg('happy'):''}</div>${book}</div>${HILL}</div>`;
+function homeLine(b){const p=pctOf(b);if(b.finished)return 'You finished this one! What shall we read next?';if(!b.opened)return 'A new book! Shall we open it together?';if(p>=90)return 'Almost at the end. I can hardly wait!';if(p>=50)return 'More than halfway! Where were we?';return `Page ${b.page||1} is waiting for us.`}
 function renderHome(){const el=$('#homeBody');el.replaceChildren();
-  if(!books.length){el.append(emptyNode());return}
+  if(!books.length){el.innerHTML=homeScene('Hello, I am Glim! Bring me a book and I will hold the light.')+'<div class="gd-sheet"></div>';el.lastChild.append(emptyNode(),goalNode());paintGoal();return}
   const reading=books.filter(b=>b.opened&&!b.finished).sort((a,b)=>b.opened-a.opened);
   const cur=reading[0]||[...books].sort((a,b)=>b.added-a.added)[0];
   const p=pctOf(cur),pl=(cur.pages||0)*(1-p/100),tl=left(pl);
-  let h=`<div class="hero"><button data-open="${esc(cur.id)}" aria-label="Open ${esc(cur.title)}" style="display:block">${coverHTML(cur)}</button><div><div class="k">${cur.opened?'Continue reading':'Start reading'}</div><h3>${esc(cur.title)}</h3><p class="au">${esc(cur.author||cur.pages+' pages')}</p><div class="bar"><i style="width:${p}%"></i></div><div class="nums"><span>${p}% · page ${cur.page||1} of ${cur.pages}</span><span>${tl?tl+' left in book':''}</span></div></div><div class="act"><button class="btn" data-open="${esc(cur.id)}">${cur.opened?'Resume':'Open'}</button></div></div>`;
+  let h=homeScene(homeLine(cur),`<button class="hm-book" data-open="${esc(cur.id)}" aria-label="Open ${esc(cur.title)}">${coverHTML(cur)}</button>`)+`<div class="gd-sheet"><div class="hm-now"><h2>${esc(cur.title)}</h2>${cur.author?`<p>${esc(cur.author)}</p>`:''}<span class="pg"><i style="width:${p}%"></i></span><div class="nums"><span>Page ${cur.page||1} of ${cur.pages}</span><b>${p}%</b></div>${tl&&!cur.finished?`<p>${tl} left in this book</p>`:''}<button class="btn gold" data-open="${esc(cur.id)}">${cur.opened?'Keep reading':'Start reading'}</button></div><div id="readGoal"></div>`;
   const others=reading.slice(1,12);
   if(others.length)h+=`<h2 class="sec">Also reading</h2><div class="shelf">${others.map(cardHTML).join('')}</div>`;
-  const recent=[...books].sort((a,b)=>b.added-a.added).filter(b=>b!==cur).slice(0,12);
+  const recent=[...books].sort((a,b)=>b.added-a.added).filter(b=>b!==cur&&!others.includes(b)).slice(0,12);
   if(recent.length)h+=`<h2 class="sec">Recently added <button data-view="lib">See library</button></h2><div class="shelf">${recent.map(cardHTML).join('')}</div>`;
-  el.innerHTML=h}
+  el.innerHTML=h+'</div>';paintGoal()}
+const goalNode=()=>Object.assign(document.createElement('div'),{id:'readGoal'}),paintGoal=()=>{if(window.PLGarden)window.PLGarden.paintRead()};
 /* ---------- shelves by subject. A science subject lets Ask read formulas and figures from the page picture by default. ---------- */
 let subjects=LS.get('subjects',[]);const saveSubjects=()=>LS.set('subjects',subjects);
 const IDEAS=[['Physics',1],['Chemistry',1],['Biology',1],['Maths',1],['Psychology',1],['Technology',1],['Economics',0],['Business',0],['Power and people',0],['History',0],['Philosophy',0]];
 const isScience=b=>!!(b&&b.subject&&(subjects.find(s=>s.name===b.subject)||{}).science);
 const bookCount=n=>`${n} book${n===1?'':'s'}`;
-function shelvesHTML(){const row=(name,L,mine)=>`<section class="subj"><h2 class="sec"><span>${esc(name)}<small>${bookCount(L.length)}</small></span>${mine?`<button data-sj="edit" data-name="${esc(name)}" aria-label="Edit ${esc(name)}">Edit</button>`:''}</h2><div class="shelf">${L.map(cardHTML).join('')}${mine?`<button class="addc" data-sj="add" data-name="${esc(name)}" aria-label="Add a book to ${esc(name)}"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add a book</button>`:''}</div></section>`;
+/* Each subject has a plant that grows as its books are read. */
+const shelfPlant=(name,L)=>{const F=window.Flowers;if(!F)return '';const part=L.length?L.reduce((a,b)=>a+pctOf(b),0)/L.length/100:0;return F.svg(F.stage(['tulip','sunflower','lily','hibiscus','lavender','poppy','rose'][Math.max(0,subjects.findIndex(s=>s.name===name))%7],part>=.95?1:part))};
+function shelvesHTML(){const row=(name,L,mine)=>`<section class="subj"><h2 class="sec">${mine?shelfPlant(name,L):''}<span>${esc(name)}<small>${bookCount(L.length)}</small></span>${mine?`<button data-sj="edit" data-name="${esc(name)}" aria-label="Edit ${esc(name)}">Edit</button>`:''}</h2><div class="shelf">${L.map(cardHTML).join('')}${mine?`<button class="addc" data-sj="add" data-name="${esc(name)}" aria-label="Add a book to ${esc(name)}"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add a book</button>`:''}</div></section>`;
   const by=n=>books.filter(b=>(b.subject||'')===n).sort((a,b)=>(b.opened||b.added)-(a.opened||a.added)),none=by('');
   return `${subjects.length?'':'<p class="note" style="margin:0 0 14px">Make a shelf for each subject you want to understand, then add its books.</p>'}<button class="btn" data-sj="new">New subject</button>${subjects.map(s=>row(s.name,by(s.name),true)).join('')}${none.length?row('No subject yet',none):''}`}
 let sjBook=null,sjOld=null; /* the book waiting for a subject; the subject being edited */
@@ -86,7 +93,7 @@ async function saveSubject(){const name=$('#sjName').value.replace(/\s+/g,' ').t
   if(subjects.some(s=>s.name!==sjOld&&s.name.toLowerCase()===name.toLowerCase())){toast('You already have that subject');return}
   const s=subjects.find(x=>x.name===sjOld);if(s){for(const b of books.filter(b=>b.subject===s.name))await setSubject(b,name);s.name=name;s.science=science}else subjects.push({name,science});
   saveSubjects();if(sjBook)await setSubject(sjBook,name);closeSheets();renderLibrary()}
-function renderLib(){const seg=`<div class="seg" style="flex:1 0 100%"><button data-sj="view" data-on="" aria-pressed="${!V.shelves}">All books</button><button data-sj="view" data-on="1" aria-pressed="${V.shelves}">By subject</button></div>`;
+function renderLib(){const fin=books.filter(b=>b.finished).length;$('#libCount').textContent=books.length?`${bookCount(books.length)}${fin?`, ${fin} finished`:''}`:'No books yet';const seg=`<div class="seg" style="flex:1 0 100%"><button data-sj="view" data-on="" aria-pressed="${!V.shelves}">All books</button><button data-sj="view" data-on="1" aria-pressed="${V.shelves}">By subject</button></div>`;
   if(V.shelves&&books.length&&!$('#q').value.trim()){$('#libTools').innerHTML=seg;$('#libBody').innerHTML=shelvesHTML();return}
   const F=[['all','All'],['unread','Unread'],['reading','In progress'],['done','Finished']];
   $('#libTools').innerHTML=(books.length?seg:'')+F.map(([k,l])=>`<button class="chip" data-filter="${k}" aria-pressed="${V.filter===k}">${l}</button>`).join('')+`<span class="sp"></span><select class="sel" id="sortSel" aria-label="Sort books"><option value="recent">Recent</option><option value="title">Title</option><option value="progress">Progress</option><option value="added">Date added</option></select><button class="ico" data-list="0" aria-label="Cover view" aria-pressed="${!V.list}">${ICON.grid}</button><button class="ico" data-list="1" aria-label="List view" aria-pressed="${V.list}">${ICON.list}</button>`;
@@ -100,7 +107,11 @@ function renderLib(){const seg=`<div class="seg" style="flex:1 0 100%"><button d
   if(!books.length){el.replaceChildren(emptyNode());return}
   el.innerHTML=L.length?`<div class="grid${V.list?' list':''}">${L.map(cardHTML).join('')}</div>`:`<p class="none">No books match.</p>`}
 function renderLibrary(){renderHome();renderLib();renderMore()}
-function setView(v){V.view=v;saveV();document.body.dataset.view=v;for(const id of ['home','lib','day','garden','more'])$('#v-'+id).hidden=id!==v;if(v==='day'&&window.PLDaily)window.PLDaily.paint();if(window.PLGarden)window.PLGarden.shown(v);for(const b of document.querySelectorAll('#nav button'))b.setAttribute('aria-current',b.dataset.view===v?'page':'false');scrollTo(0,0)}
+function setView(v){V.view=v;saveV();document.body.dataset.view=v;for(const id of ['home','lib','day','garden','more'])$('#v-'+id).hidden=id!==v;if(v==='day'&&window.PLDaily)window.PLDaily.paint();if(window.PLGarden)window.PLGarden.shown(v);for(const b of document.querySelectorAll('#nav button'))b.setAttribute('aria-current',b.dataset.view===v?'page':'false');scrollTo(0,0);skyBars()}
+/* The sky over every page follows the clock: day, sunrise or sunset, night. */
+const skyNow=(h=new Date().getHours())=>h>=7&&h<17?'day':h>=19||h<5?'night':'dusk',SKY={day:'#6cc4f5',dusk:'#5a4bb0',night:'#17174d'};
+function skyBars(){const k=skyNow();document.body.dataset.sky=k;if(R.open)return;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=SKY[k];nat('bars',SKY[k])}
+setInterval(()=>{if(document.body.dataset.sky!==skyNow())skyBars()},60000);
 
 /* ---------- settings controls (used in the Aa sheet and the Settings tab) ---------- */
 const AATABS=[['themes','Themes'],['font','Font'],['layout','Layout'],['more','More']];
@@ -122,7 +133,7 @@ function aaHTML(tab){const txt=S.mode==='text';
   return `<div class="lab">Reading progress</div><div class="seg" style="flex-wrap:wrap">${['Page','Percent','Chapter time','Book time','None'].map((l,i)=>`<button ${pr('prog',i)} style="flex:1 0 30%">${l}</button>`).join('')}</div>
     <div style="margin-top:14px">${tg('anim','Page turn animation')}${tg('awake','Keep screen on while reading')}${tg('clock','Show clock')}</div>`}
 function paintAa(){const b=$('#aaBody'),t=$('#aaSheet').dataset.tab||'themes';$('#aaTabs').innerHTML=AATABS.map(([k,l])=>`<button role="tab" data-aatab="${k}" aria-selected="${k===t}">${l}</button>`).join('');b.innerHTML=aaHTML(t)}
-function renderMore(){$('#moreAa').innerHTML=AATABS.map(([k,l])=>`<h2 class="sec">${l}</h2><div class="box">${aaHTML(k)}</div>`).join('');paintDev()}
+function renderMore(){$('#moreAa').innerHTML=AATABS.map(([k,l])=>`<h2 class="sec"><img class="ic" src="art/i-${{themes:'palette',font:'letter',layout:'layout',more:'gear'}[k]}.webp" alt="">${l}</h2><div class="box">${aaHTML(k)}</div>`).join('');paintDev()}
 function repaintControls(){if($('#aaSheet').classList.contains('on'))paintAa();if(!$('#v-more').hidden)renderMore()}
 
 /* device box: storage + install */
@@ -145,7 +156,7 @@ function applyLook(){const r=$('#reader'),th=effTheme();r.dataset.rt=th;
   $('#warm').style.opacity=(S.warm/100*0.42).toFixed(3);
   r.style.setProperty('--ff',FONTS[S.font][1]);r.style.setProperty('--fs',SIZES[S.size-1]+'px');r.style.setProperty('--lh',LHS[S.lh]);r.style.setProperty('--al',S.align);
   $('#clock').hidden=!S.clock;r.style.setProperty('--ck',S.clock?'24px':'0px');r.style.setProperty('--ft',S.prog===4?'12px':'30px');
-  const m=document.querySelector('meta[name=theme-color]'),tc=R.open?({white:'#ffffff',sepia:'#f4e8cc',green:'#d6ead4',black:'#000000'})[th]:(matchMedia('(prefers-color-scheme:dark)').matches?'#0e0f11':'#ffffff');if(m)m.content=tc;nat('bars',tc);document.documentElement.style.background=document.body.style.background=R.open?tc:'';
+  const m=document.querySelector('meta[name=theme-color]'),tc=R.open?({white:'#ffffff',sepia:'#f4e8cc',green:'#d6ead4',black:'#000000'})[th]:SKY[skyNow()];if(m)m.content=tc;nat('bars',tc);document.documentElement.style.background=document.body.style.background=R.open?tc:'';
   wake()}
 async function settingChanged(k){saveS();applyLook();repaintControls();
   if(!R.open)return;
@@ -176,7 +187,7 @@ async function openBook(id){const b=books.find(x=>x.id===id);if(!b)return;
 function closeReader(){if(!R.open)return;if(window.PLStories)window.PLStories.onClose();if(window.PLAsk)window.PLAsk.onClose();trackTime();saveProgress(true);R.open=false;closeSheets();nat('immersive',false);
   $('#reader').hidden=true;$('#reader').classList.remove('ui','bm');$('#gotoF').hidden=true;
   R.tok++;R.stok++;if(R.pdf){R.pdf.destroy();R.pdf=null}R.cache.clear();R.texts.clear();R.book=null;
-  applyLook();renderLibrary();if(location.hash==='#reading')history.back()}
+  applyLook();renderLibrary();dispatchEvent(new Event('pl-closed'));if(location.hash==='#reading')history.back()}
 addEventListener('hashchange',()=>{if(location.hash!=='#reading'&&R.open)closeReader()});
 
 function stageBox(){const st=$('#stage'),cs=getComputedStyle(st);return{W:st.clientWidth,H:st.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)}}
@@ -240,7 +251,7 @@ function curFrac(){return S.mode==='text'&&R.screens>1?R.screen/R.screens:0}
 
 async function go(n,dir=0,toEnd=false){if(!R.pdf)return;trackTime();n=clamp(n,1,R.pdf.numPages);R.page=n;R.screen=0;R.frac=null;await render(dir,toEnd);saveProgress()}
 function next(){if(!R.pdf)return;if(S.mode==='text'&&R.screen<R.screens-1){trackTime();R.screen++;placeCols(1);updateUI();saveProgress();return}
-  if(R.page<R.pdf.numPages)go(R.page+1,1);else{if(R.book&&!R.book.finished){R.book.finished=true;saveProgress(true);toast('You finished this book. It’s marked as read.')}else toast('End of book')}}
+  if(R.page<R.pdf.numPages)go(R.page+1,1);else{if(R.book&&!R.book.finished){R.book.finished=true;saveProgress(true);dispatchEvent(new CustomEvent('pl-book',{detail:{id:R.book.id,title:R.book.title}}));toast('You finished this book. It’s marked as read.')}else toast('End of book')}}
 function prev(){if(!R.pdf)return;if(S.mode==='text'&&R.screen>0){trackTime();R.screen--;placeCols(-1);updateUI();saveProgress();return}
   if(R.page>1)go(R.page-1,-1,true)}
 function trackTime(){const now=Date.now(),dt=(now-R.t0)/1000;R.t0=now;if(!R.open)return;const per=S.mode==='text'?dt*R.screens:dt;
@@ -413,7 +424,7 @@ window.plIncoming=async(url,name)=>{await ready;if(!lib)return;name=name||'Book.
     const r=await addBuffer(name,buf.byteLength,buf);renderLibrary();
     const b=books.find(x=>x.name===name&&x.size===buf.byteLength);toast(r==='dup'?'Already in your library':'Added to your library',1600);
     if(b){if(R.open)closeReader();openBook(b.id)}}catch(e){console.error(e);toast('That file could not be added.',3500)}};
-(async()=>{await ready;applyLook();setView(V.view||'home');renderLibrary();
+(async()=>{await ready;if(document.readyState==='loading')await new Promise(r=>addEventListener('DOMContentLoaded',r,{once:true}));for(const e of document.querySelectorAll('.hd-glim'))e.innerHTML=window.Glim.svg('happy');applyLook();setView(V.view||'home');renderLibrary();
   if(location.hash==='#reading')history.replaceState(null,'',location.pathname+location.search);
   if(!lib)toast('Couldn’t load the reader engine. Check your connection.',5000)})();
 try{if(!NAT&&'serviceWorker' in navigator&&window.self===window.top)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}

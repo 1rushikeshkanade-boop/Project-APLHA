@@ -78,3 +78,10 @@ for (const size of [{ width: 320, height: 568 }, { width: 412, height: 915 }, { 
   await t.drink(3); await p.waitForTimeout(1400); const r = await p.evaluate(() => { const c = document.querySelector('#cheer'), q = s => c.querySelector(s).getBoundingClientRect(), g = q('.ch-glim .glim'), b = q('.btn'), u = q('.ch-purse'), s = q('.ch-scene'), x = q('.ch-text'); return { top: g.top - s.top, left: g.left, btn: innerHeight - b.bottom, h: b.height, purse: innerWidth - u.right, text: x.bottom <= innerHeight + 1 && x.right <= innerWidth + 1, over: g.top < u.bottom && g.right > u.left && g.top < u.bottom - 12 } });
   assert.ok(r.top >= 0 && r.left >= 0 && r.btn >= 0 && r.h >= 44 && r.purse >= 0 && r.text && !r.over, JSON.stringify(r));
 });
+
+run('Glim never interrupts reading: the cheer for a finished book waits until it is closed', {}, async (t, p) => {
+  await p.click('#nav [data-view=home]'); await t.open('with-contents.pdf'); await p.waitForTimeout(100); const pages = await p.evaluate(() => PL.R.pdf.numPages);
+  for (let i = 0; i <= pages; i++) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(120) }
+  assert.equal(await p.evaluate(() => PLGarden.coins()), 30); assert.equal(await t.party(), '');
+  await p.evaluate(() => PL.closeReader()); await p.waitForTimeout(150); assert.match(await t.party(), /Book finished/);
+});

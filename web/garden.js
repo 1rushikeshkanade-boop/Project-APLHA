@@ -2,21 +2,23 @@
    Store: garden, one record per flower. Coins are never stored: they are what the flowers earned minus what the bought ones cost, so they cannot drift.
    A task pays once a day. Undoing it takes its flower and coins back; doing it again returns the same flower to its place. */
 {
-const {$,esc,clamp,nat,toast,ask,DB,LS,R,openSheet,closeSheets,setView}=window.PL,D=window.PLDaily,F=window.Flowers,G=window.Glim;
+const {$,esc,clamp,toast,ask,DB,LS,R,openSheet,closeSheets,setView}=window.PL,D=window.PLDaily,F=window.Flowers,G=window.Glim;
 const TASKS={water:{name:'Water goal',short:'Water',coins:10,flower:'cornflower',at:'Water',did:'Water goal reached'},workout:{name:'Workout',short:'Workout',coins:20,flower:'marigold',at:'Gym',did:'Workout done'},
   am:{name:'Morning skincare',short:'Morning skin',coins:5,flower:'daisy',at:'Skincare',did:'Morning skincare done'},pm:{name:'Evening skincare',short:'Evening skin',coins:5,flower:'moonflower',at:'Skincare',did:'Evening skincare done'}};
 const OWN={coins:5,flower:'zinnia'},CHALLENGE={coins:5,flower:'poppy'};
 const PAID=5; /* own and challenge tasks that earn coins in one day; the rest still plant a flower */
 const FULL={name:'All four in one day',coins:15,flower:'golden',did:'Everything done today'};
+/* Reading: a few minutes a day, and every book read to the end. */
+const READ={coins:10,flower:'paperflower',did:'Reading goal reached'},BOOK={coins:30,flower:'paperflower',did:'Book finished'},MINUTES=[5,10,15,20,30,45,60];
 const ICON={water:'glass',workout:'dumbbell',am:'sun',pm:'moon'};
 const MAXTASKS=12;
-const NAMES={cornflower:'Cornflower',marigold:'Marigold',daisy:'Daisy',moonflower:'Moonflower',zinnia:'Zinnia',poppy:'Poppy',tulip:'Tulip',lavender:'Lavender',hibiscus:'Hibiscus',sunflower:'Sunflower',rose:'Rose',lily:'Lily',strelitzia:'Bird of paradise',lotus:'Lotus',golden:'Golden flower'};
+const NAMES={cornflower:'Cornflower',marigold:'Marigold',daisy:'Daisy',moonflower:'Moonflower',zinnia:'Zinnia',poppy:'Poppy',tulip:'Tulip',lavender:'Lavender',hibiscus:'Hibiscus',sunflower:'Sunflower',rose:'Rose',lily:'Lily',strelitzia:'Bird of paradise',lotus:'Lotus',golden:'Golden flower',paperflower:'Paper flower'};
 const PRICES={tulip:30,lavender:40,hibiscus:60,sunflower:80,rose:100,lily:120,strelitzia:160,lotus:200};
 const COLS=6,LAND=36; /* one island holds 6 rows of 6 */
 const HUE={tulip:'#ffd3df',lavender:'#e3d8ff',hibiscus:'#ffd4cf',sunflower:'#fff0b0',rose:'#ffccd4',lily:'#ffe0ee',strelitzia:'#ffe0b8',lotus:'#c9eef7'};
 
 /* ---------- what is stored ---------- */
-const all=new Map(),C=Object.assign({tasks:[]},LS.get('garden',{}));
+const all=new Map(),C=Object.assign({tasks:[],read:15},LS.get('garden',{}));
 const saveC=()=>LS.set('garden',C);
 const keep=f=>{all.set(f.id,f);DB.put('garden',f)};
 const live=()=>[...all.values()].filter(f=>f.on);
@@ -38,8 +40,12 @@ const fresh=new Set();
 const mine=o=>o.task==='own'||o.task==='challenge';
 /* Glim celebrates the first time a task is finished. Done again after an undo, or with Glim switched off, a line of text is enough. */
 function announce(f,o,again){const text=()=>toast(`${o.did}. ${NAMES[f.type]} planted${f.coins?`, ${one(f.coins)} earned`:''}.`,3400);
+  if((o.task==='read'||o.task==='book')&&R.open){waiting.push(()=>announce(f,o,again));return}
   if(again||(mine(o)?!G.cheer(f.type,f.coins):!G.celebrate({task:o.task,flower:f.type,coins:f.coins,before:coins()-f.coins,run:streak()})))queueMicrotask(text);
 }
+/* Nothing interrupts reading: the reward for it waits until the book is closed. */
+const waiting=[];addEventListener('pl-closed',()=>{for(const w of waiting.splice(0))w()});
+addEventListener('pl-book',e=>{const d=e.detail;loaded.then(()=>{if(earn('k:'+d.id,D.today(),{...BOOK,task:'book',title:'Finished '+String(d.title).slice(0,80)}))paint()})});
 const doneCount=()=>Object.keys(TASKS).filter(k=>{const f=all.get(`t:${D.today()}:${k}`);return f&&f.on}).length;
 /* Days in a row with at least one finished task. Today counts once something is done, and until then the run is still alive. */
 const before=k=>{const [y,m,d]=k.split('-').map(Number),x=new Date(y,m-1,d-1);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
@@ -53,6 +59,7 @@ function earn(id,day,o,quiet){const old=all.get(id);if(old&&old.on)return false;
 function unearn(id){const f=all.get(id);if(!f||!f.on)return false;keep({...f,on:false});fresh.delete(id);return true}
 /* On start only adds, so a goal or routine changed later never takes flowers from earlier days. */
 function check(day,quiet){const f=D.facts(day);let ch=false;for(const [k,t] of Object.entries(TASKS)){const id=`t:${day}:${k}`;if(f[k])ch=earn(id,day,{...t,task:k,title:t.name},quiet)||ch;else if(!quiet)ch=unearn(id)||ch}
+  if(day===D.today()){const id=`t:${day}:read`;if(D.read(day)>=C.read)ch=earn(id,day,{...READ,task:'read',title:`Read for ${C.read} minutes`},quiet)||ch;else if(!quiet)ch=unearn(id)||ch}
   /* All four in one day grow the golden flower, which cannot be bought. */
   const id=`t:${day}:full`;if(Object.keys(TASKS).every(k=>f[k]))ch=earn(id,day,{...FULL,task:'full',title:FULL.name},quiet)||ch;else if(!quiet)ch=unearn(id)||ch;return ch}
 addEventListener('pl-day',e=>{if(ready&&check(e.detail))paint()});
@@ -70,7 +77,6 @@ const tasksOn=day=>C.tasks.filter(t=>t.day<=day&&(t.every||!doneDay(t)||doneDay(
 /* ---------- pieces ---------- */
 const COIN='<img class="coin" src="art/i-coin.webp" alt="">';
 const phase=()=>G.sky();
-const BARS={day:'#6cc4f5',dusk:'#5a4bb0',night:'#17174d'};
 const PLUS='<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
 const purse=()=>`<span class="purse">${COIN}<b>${Math.max(0,coins())}</b><span class="vh">coins</span></span>`;
 const btn=(act,label,o={})=>`<button${o.type?'':' type="button"'} class="${o.cls??'btn'}" data-gd="${act}"${o.v!=null?` data-v="${esc(o.v)}"`:''}${o.aria?` aria-label="${esc(o.aria)}"`:''}${o.on!=null?` aria-pressed="${o.on}"`:''}${o.off?' disabled':''}>${label}</button>`;
@@ -79,6 +85,9 @@ const monthName=m=>{const [y,n]=m.split('-').map(Number);return new Date(y,n-1,1
 const thisMonth=()=>D.today().slice(0,7);
 
 /* ---------- on Today ---------- */
+const readTile=()=>{const m=Math.floor(D.read(D.today())),on=!!(all.get(`t:${D.today()}:read`)||{}).on;return `<ul class="gd-pots"><li class="${on?'on':''}"><button type="button" class="q" data-gd="read">${F.icon('book')}<span class="t">Read ${C.read} minutes<span class="pg"><i style="width:${on?100:clamp(m/C.read*100,0,100).toFixed(0)}%"></i></span><small>${on?`${m} min today. Paper flower planted`:`${m} min today`}</small></span>${on?F.icon('check'):`<b class="rw">${COIN}${READ.coins}</b>`}</button></li></ul>`};
+/* The reading goal on Home, and the coins in the top bar. */
+function paintRead(){if(!ready)return;const g=$('#readGoal');if(g)g.innerHTML=`<h2 class="sec">Today's reading</h2>${readTile()}`;const p=$('#topPurse');p.hidden=false;p.innerHTML=purse();p.setAttribute('aria-label',`Open your garden. You have ${one(Math.max(0,coins()))}`)}
 const slot=$('#gardenSlot'),grown={}; /* grown: the stage each plant last showed, so it moves only when it grows */
 function paintToday(){if(!ready||$('#v-day').hidden)return;G.paint({done:doneCount(),water:D.water(D.today()),run:streak(),on:activeDays().has(D.today())});const day=D.cur(),f=D.facts(day),L=tasksOn(day),a=document.activeElement,back=a&&slot.contains(a)&&a.dataset.gd?`[data-gd="${a.dataset.gd}"]${a.dataset.v?`[data-v="${CSS.escape(a.dataset.v)}"]`:''}`:'';
   const P=D.progress(day),n=Object.keys(TASKS).filter(k=>f[k]).length,isNew=k=>fresh.has(`t:${day}:${k}`),now=day===D.today(),glass=D.litres(D.glass());$('#v-day').dataset.sky=phase();
@@ -88,6 +97,7 @@ function paintToday(){if(!ready||$('#v-day').hidden)return;G.paint({done:doneCou
     <div class="gd-stage" aria-hidden="true"><svg viewBox="0 0 400 90" preserveAspectRatio="none"><path d="M0 30C90 2 310 2 400 30V90H0z"/></svg>${spot('water','cornflower',P.water.part)}${spot('workout','marigold',P.workout.part)}${spot('full','golden',n/4)}${spot('am','daisy',P.am.part)}${spot('pm','moonflower',P.pm.part)}</div>
     <div class="gd-sheet"><div class="hd"><h2>${now?"Today's flowers":'Flowers for this day'}</h2><span>${n} of 4</span></div>
     <ul class="gd-pots">${Object.entries(TASKS).map(row).join('')}<li class="gold${n===4?' won':''}"><div class="q">${F.svg('golden')}<span class="t">${n===4?'Golden flower won':'Golden flower'}<span class="pg"><i style="width:${n*25}%"></i></span><small>${n===4?'All four done. Superb!':`Finish ${n?`${4-n} more`:'all four'} to win it`}</small></span>${n===4?F.icon('check'):`<b class="rw">${COIN}${FULL.coins}</b>`}</div></li></ul>
+    ${now?`<h3>Reading</h3>${readTile()}`:''}
     ${L.length?`<h3>Your own tasks</h3><ul class="gd-tasks">${L.map(t=>{const on=doneOn(t,day);return `<li><button type="button" role="checkbox" aria-checked="${on}" data-gd="tick" data-v="${t.id}"><i>${on?F.icon('check'):''}</i><span>${esc(t.title)}</span>${on?F.svg(OWN.flower):`<b class="rw">${COIN}${OWN.coins}</b>`}</button></li>`}).join('')}</ul>`:''}
     <div class="acts">${btn('tasks',C.tasks.length?'Add or change tasks':'Add your own task',{cls:'btn ghost'})}</div></div></section>`;
   if(back){const b=slot.querySelector(back);if(b)b.focus({preventScroll:true})}}
@@ -118,7 +128,7 @@ function paintGarden(){if(!ready||$('#v-garden').hidden)return;const M=months();
     <div class="gd-shopbar">${btn('shop','Flower shop',{cls:'btn gold'})}</div>
   </section>
   <div class="gd-sheet">${L.length?'':'<p class="note">Finish a task on Today and its flower appears here.</p>'}
-  <h2>What each task earns</h2><ul class="gd-earn">${[...Object.values(TASKS),FULL,{name:'A task of your own',...OWN},{name:'A challenge task',...CHALLENGE}].map(t=>`<li>${F.svg(t.flower)}<span>${t.name}<small>${NAMES[t.flower]}</small></span><b class="rw">${COIN}${t.coins}</b></li>`).join('')}</ul>
+  <h2>What each task earns</h2><ul class="gd-earn">${[...Object.values(TASKS),FULL,{name:`Reading ${C.read} minutes`,...READ},{name:'Finishing a book',...BOOK},{name:'A task of your own',...OWN},{name:'A challenge task',...CHALLENGE}].map(t=>`<li>${F.svg(t.flower)}<span>${t.name}<small>${NAMES[t.flower]}</small></span><b class="rw">${COIN}${t.coins}</b></li>`).join('')}</ul>
   <p class="note">The first ${PAID} of your own and challenge tasks each day earn coins. Coins only buy flowers here. They are not real money.</p>
   <h2 class="sec">Glim</h2><div class="box">${G.settings()}</div></div>`;
   const F0=page.querySelector(`.gd-cell[data-v="${focusCell}"]`);F0.tabIndex=0;if(had&&had.gd){const b=had.gd==='cell'?F0:page.querySelector(`[data-gd="${had.gd}"]:not(:disabled)`);if(b)b.focus({preventScroll:true})}
@@ -147,11 +157,13 @@ const SHEETS={
   shop(){const have=coins();return `<div class="gd-awn" aria-hidden="true"></div><div class="gd-top"><div class="cv-h">Flower shop</div>${purse()}</div><p class="cv-s">${arg===''?'Pick a flower, then choose where it grows.':'Pick a flower for this place.'}</p>
     <div class="gd-shop">${Object.entries(PRICES).map(([k,p])=>{const own=live().filter(f=>f.type===k).length,no=have<p;return `<button type="button" data-gd="pick" data-v="${k}" style="--hue:${HUE[k]}" aria-disabled="${no}" aria-label="${esc(`${NAMES[k]}, ${one(p)}${no?`, ${p-Math.max(0,have)} more needed`:''}${own?`, you have ${own}`:''}`)}">${own?`<em>${own}</em>`:''}${F.svg(k)}<span>${NAMES[k]}</span>${no?`<span class="pg"><i style="width:${(Math.max(0,have)/p*100).toFixed(0)}%"></i></span><small>${p-Math.max(0,have)} coins to go</small>`:`<b class="tag">${COIN}${p}</b>`}</button>`}).join('')}</div>`},
   flower(){const f=all.get(arg);return `<div class="gd-one">${F.svg(f.type)}<div><div class="cv-h">${NAMES[f.type]}</div><p class="cv-s">${f.price?`You bought this for ${one(f.price)}. ${esc(D.nice(f.day))}.`:`${esc(f.title)}. ${esc(D.nice(f.day))}${f.coins?`, ${one(f.coins)} earned`:''}.`}</p></div></div><div class="acts">${btn('move','Move this flower',{cls:'btn cv-go',v:f.id})}</div>`},
+  read(){return `<div class="gd-one">${F.svg('paperflower')}<div><div class="cv-h">Daily reading</div><p class="cv-s">Time counts while a book is open. Reach your goal and a paper flower grows, with ${one(READ.coins)}.</p></div></div><div class="lab">Minutes a day</div><div class="chips">${MINUTES.map(n=>btn('readgoal',n,{cls:'chip',v:n,on:C.read===n,aria:`${n} minutes a day`})).join('')}</div>`},
   tasks(){const L=C.tasks.filter(t=>t.every||!doneDay(t));return `<div class="cv-h">Your tasks</div><p class="cv-s">Each one you tick on Today plants a zinnia and earns ${one(OWN.coins)}.</p>
     <form id="gdTask"><div class="cv-key"><input maxlength="60" autocomplete="off" placeholder="Such as Walk for 20 minutes" aria-label="Name of the task"><button class="btn">Add</button></div><div class="seg">${btn('every','Every day',{cls:'',v:1,on:every})}${btn('every','Just once',{cls:'',v:0,on:!every})}</div></form>
     ${L.length?`<div class="lab">On your list</div>${L.map(t=>`<div class="ak-l"><span>${esc(t.title)}<small>${t.every?'Every day':'Once, stays until done'}</small></span>${btn('deltask',X,{cls:'',v:t.id,aria:'Remove '+t.title})}</div>`).join('')}`:''}`}
 };
 const DO={
+  read(){open('read')},readgoal(v){C.read=Number(v);saveC();check(D.today());fill();paint()},
   visit(){month=thisMonth();setView('garden')},shop(){open('shop')},tasks(){open('tasks')},
   sip(){const b=$('#dayBody [data-dy=drink]');if(b)b.click()},
   jump(v){const s=$(`#dayBody section[aria-label="${v}"]`);if(s)s.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})},
@@ -163,7 +175,7 @@ const DO={
   every(v){every=v==='1';for(const b of body.querySelectorAll('[data-gd=every]'))b.setAttribute('aria-pressed',(b.dataset.v==='1')===every)},
   async deltask(v){const t=C.tasks.find(t=>t.id===v);if(!await ask(`Remove "${t.title}"? The flowers it earned stay in your garden.`))return;C.tasks=C.tasks.filter(x=>x!==t);saveC();fill();paint()}
 };
-for(const el of [slot,page,sheet,bar])el.addEventListener('click',e=>{const t=e.target.closest('[data-gd]');if(!ready)return;
+for(const el of [slot,page,sheet,bar,$('#homeBody')])el.addEventListener('click',e=>{const t=e.target.closest('[data-gd]');if(!ready)return;
   const land=e.detail&&e.target.closest('.gd-land');if(land){const i=placeAt(land,e.clientX,e.clientY);if(i>=0)tapCell(i);return}
   if(t&&!t.disabled)DO[t.dataset.gd](t.dataset.v,t)});
 sheet.addEventListener('submit',e=>{e.preventDefault();const i=e.target.querySelector('input'),n=i.value.replace(/\s+/g,' ').trim();if(!n){i.focus();return}
@@ -176,13 +188,12 @@ const back=window.plBack;
 window.plBack=()=>{if(plan&&$('#dlg').hidden){stopPlan();return true}return back()};
 
 let ready=false;
-function paint(){paintToday();paintGarden()}
+function paint(){paintToday();paintGarden();paintRead()}
 /* Called for every change of page. Leaving the garden drops a half-chosen place. */
-function shown(v){if(v!=='garden'){plan=null;bar.hidden=true}else paintGarden();const sky=v==='garden'||v==='day';if(sky!==skyBars){skyBars=sky;nat('bars',sky?BARS[phase()]:matchMedia('(prefers-color-scheme:dark)').matches?'#0e0f11':'#ffffff')}}
-let skyBars=false;
+function shown(v){if(v!=='garden'){plan=null;bar.hidden=true}else paintGarden()}
 const loaded=Promise.all([window.PL.ready,D.loaded]).then(async()=>{for(const f of await DB.all('garden'))all.set(f.id,f);
   for(const k of D.logged().sort())check(k,true);
   const old=C.tasks.length;C.tasks=C.tasks.filter(t=>t.every||!doneDay(t)||doneDay(t)>=thisMonth());if(C.tasks.length!==old)saveC();
   ready=true;paint()});
-window.PLGarden={paint,paintToday,shown,loaded,coins};
+window.PLGarden={paint,paintRead,paintToday,shown,loaded,coins};
 }

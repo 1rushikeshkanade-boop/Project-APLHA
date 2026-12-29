@@ -331,5 +331,5 @@ window.plOpenToday=async id=>{await loaded;await window.PLNotes.loaded;if(R.open
 const loaded=window.PL.ready.then(async()=>{for(const d of await DB.all('days'))days.set(d.id,{...blank(d.id),...d});sets=await DB.all('sets');ready=true;syncReminders();paint()});
 /* The settings of the reminders of short notes. noteRem(true) switches them on and opens them. */
 function noteRem(on){if(on){open('notes');if(!C.rems.notes.on)DO.rem('notes')}return C.rems.notes}
-window.PLDaily={paint,open,sync:syncReminders,noteRem,loaded,today,facts,cur,nice,water:k=>drunk(k)/goalOn(k),glass:()=>C.glass,litres,progress,logged:()=>[...new Set([...days.keys(),...sets.map(s=>s.day)])]};
+window.PLDaily={paint,open,sync:syncReminders,noteRem,loaded,today,facts,cur,nice,water:k=>drunk(k)/goalOn(k),glass:()=>C.glass,read:k=>day(k).read/60,litres,progress,logged:()=>[...new Set([...days.keys(),...sets.map(s=>s.day)])]};
 }

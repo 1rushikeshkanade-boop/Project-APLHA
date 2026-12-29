@@ -35,9 +35,11 @@ const SAY={
   workout:['What a champion! That workout is finished.','You showed up and you did it. Superstar!','Shabash! Sweat today, strong tomorrow.'],
   am:['Good job! Your day starts fresh.','Morning routine done. Look at that glow!'],
   pm:['Good job! Your skin can rest now.','Evening routine done. Sweet dreams, star!'],
+  read:['What a good reader! That is your reading for today.','Your mind got stronger today. Shabash!','One more page of a better you!'],
+  book:['You finished a whole book! I am so proud of you.','The end! Not many people get this far.'],
   full:['Every single one! I am so bright I can hardly see.','A perfect day. Come on, dance with me!']
 };
-const TITLE={water:'Water goal reached',workout:'Workout done',am:'Morning skincare done',pm:'Evening skincare done',full:'Golden flower won'};
+const TITLE={water:'Water goal reached',workout:'Workout done',am:'Morning skincare done',pm:'Evening skincare done',full:'Golden flower won',read:'Reading goal reached',book:'Book finished'};
 const last={};
 /* Never the same line twice in a row. */
 const say=k=>{const L=SAY[k];let i=Math.floor(Math.random()*L.length);if(L.length>1&&i===last[k])i=(i+1)%L.length;last[k]=i;return L[i]};

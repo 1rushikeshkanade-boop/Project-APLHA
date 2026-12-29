@@ -51,7 +51,7 @@ h2.sec button{font-size:14px;color:var(--acc);font-weight:600}
 </style>
 <div id="app">
 <header class="top" id="top"><div class="row">
-  <div class="brand"><b></b>Paperlight</div>
+  <div class="brand"><img class="ic" src="art/i-book.webp" alt=""><span>Paperlight</span></div><button class="top-purse" id="topPurse" data-view="garden" hidden></button>
   <label class="find"><svg class="i" viewBox="0 0 24 24" style="width:18px;height:18px;color:var(--mute)"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search your books" aria-label="Search your books"></label>
   <button class="srch" id="srchBtn" aria-label="Search your books"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
   <button class="add" id="addBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Add PDF</span></button>
@@ -78,7 +78,7 @@ h2.sec button{font-size:14px;color:var(--acc);font-weight:600}
 .gen span{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 </style>
 <main id="v-home" class="wrap view">
-  <h1 class="pg">Home</h1>
+  <h1 class="vh">Home</h1>
   <div id="homeBody"></div>
 </main>
 
@@ -111,7 +111,7 @@ h2.sec button{font-size:14px;color:var(--acc);font-weight:600}
 .none{color:var(--mute);padding:40px 0;text-align:center}
 </style>
 <main id="v-lib" class="wrap view" hidden>
-  <h1 class="pg">Library</h1>
+  <header class="gm-head"><h1 class="pg">Library</h1><p id="libCount"></p><div class="hd-glim" aria-hidden="true"></div><svg class="hill" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26C90 0 310 0 400 26V60H0z"/></svg></header>
   <div class="tools" id="libTools"></div>
   <div id="libBody"></div>
 </main>
@@ -138,13 +138,13 @@ h2.sec button{font-size:14px;color:var(--acc);font-weight:600}
 .box+.box{margin-top:12px}
 </style>
 <main id="v-more" class="wrap view set" hidden>
-  <h1 class="pg">Settings</h1>
+  <header class="gm-head"><h1 class="pg">Settings</h1><p>Make Paperlight yours</p><div class="hd-glim" aria-hidden="true"></div><svg class="hill" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26C90 0 310 0 400 26V60H0z"/></svg></header>
   <div id="limitsSlot"></div>
-  <p class="note" style="margin-top:-6px">These are your reading defaults. Every book opens with them, and changes you make while reading are saved here.</p>
+  <p class="note">These are your reading defaults. Every book opens with them, and changes you make while reading are saved here.</p>
   <div id="moreAa"></div>
-  <h2 class="sec">AI features</h2>
+  <h2 class="sec"><img class="ic" src="art/i-spark.webp" alt="">AI features</h2>
   <div class="box" id="moreStories"></div>
-  <h2 class="sec">On this device</h2>
+  <h2 class="sec"><img class="ic" src="art/i-phone.webp" alt="">On this device</h2>
   <div class="box" id="moreDev"></div>
 </main>
 
@@ -156,11 +156,11 @@ h2.sec button{font-size:14px;color:var(--acc);font-weight:600}
 @keyframes navHop{40%{transform:translateY(-6px) scale(1.12)}}
 </style>
 <nav class="nav" id="nav">
-  <button data-view="home" aria-current="page"><svg class="i" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-6h-5v6H4z"/></svg>Home</button>
-  <button data-view="lib"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h4v16H5zM10.5 4h4v16h-4zM16 5.2l3.6-1 3.4 15.6-3.6.9z" transform="translate(-1 0)"/></svg>Library</button>
-  <button data-view="day"><svg class="i" viewBox="0 0 24 24"><path d="M12 3.5c3.6 4.3 6 7.3 6 10.5a6 6 0 0 1-12 0c0-3.2 2.4-6.2 6-10.5z"/><path d="m9.3 14 2 2 3.5-3.7"/></svg>Today</button>
-  <button data-view="garden"><svg class="i" viewBox="0 0 24 24"><path d="M12 13v8M12 20c-1-3-3.5-4-6-4 .3 2.700 2.500 4.200 6 4zM12 20c1-3 3.500-4 6-4-.3 2.700-2.500 4.200-6 4z"/><circle cx="12" cy="8" r="1.800"/><path d="M12 6.200c-2-3.700 2-3.700 0 0M13.700 7.500c2.900-3 4.200.8 0 0M13 9.500c3.800 1.800.6 4.200 0 0M11 9.500c-.6 4.200-3.800 1.800 0 0M10.300 7.500c-4.200.8-2.900-3 0 0"/></svg>Garden</button>
-  <button data-view="more"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</button>
+  <button data-view="home" aria-current="page"><img class="ic" src="art/i-house.webp" alt="">Home</button>
+  <button data-view="lib"><img class="ic" src="art/i-books.webp" alt="">Library</button>
+  <button data-view="day"><img class="ic" src="art/i-calendar.webp" alt="">Today</button>
+  <button data-view="garden"><img class="ic" src="art/i-bloom.webp" alt="">Garden</button>
+  <button data-view="more"><img class="ic" src="art/i-gear.webp" alt="">Settings</button>
 </nav>
 </div>
 
@@ -185,12 +185,11 @@ body.dragging .drop{border-color:var(--acc);color:var(--acc)}
 <template id="tEmpty">
   <div class="empty">
     <div>
-      <h3>Your books, on your phone, the way an e-reader shows them.</h3>
-      <p>Add PDF books and they stay on this device. Each one opens where you left off, with your page colour, brightness, warmth and text size already set.</p>
+      <h3>Add your first book</h3>
+      <p>Pick any PDF. It stays on this phone and opens where you left off. Read a little each day and a paper flower grows in your garden.</p>
       <div class="acts"><button class="btn" data-act="add"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add PDF books</button><button class="btn ghost" data-act="sample">Try the guide book</button></div>
       <div class="drop">Or drop PDF files anywhere on this page</div>
     </div>
-    <div class="dev" aria-hidden="true"><div class="scr"><div class="rib"></div><h4>Chapter 3</h4><p>The lamp was low and the house was quiet, and she turned the page without looking up. Outside, the rain kept time against the glass, patient as a clock.</p><p>Somewhere a door closed. She read on.</p><span class="pf">Page 41 of 312 · 13%</span></div><div class="dsw"><i style="background:#fff"></i><i style="background:#f4e8cc"></i><i style="background:#d6ead4"></i><i style="background:#000"></i></div></div>
   </div>
 </template>
 
@@ -353,6 +352,7 @@ body.dragging .drop{border-color:var(--acc);color:var(--acc)}
 <link rel="stylesheet" href="garden.css">
 <link rel="stylesheet" href="challenge.css">
 <link rel="stylesheet" href="glim.css">
+<link rel="stylesheet" href="game.css">
 <script src="ai.js"></script>
 <script src="storyart.js"></script>
 <script src="stories.js"></script>

@@ -1,0 +1,192 @@
+/* ---------- the game look on every screen ----------
+   Loaded last. The garden's sky, the chunky press-down tiles and Baloo 2 reach Home, Library, Settings, every sheet
+   and the controls around a book. The page of a book itself stays calm: nothing here touches #stage or #flow. */
+:root{--bg:light-dark(#ffffff,#14163a);--ink:light-dark(#1b2030,#f1f1fb);--mute:light-dark(#59616d,#b3b7dc);--soft:light-dark(#4d5661,#b9bde0);--line:light-dark(#e1e5e9,#363a72);--card:light-dark(#f1f4f7,#1e214e);--paper:light-dark(#ffffff,#20235a);--edge:light-dark(#dbe0e5,#3a3f80);--track:light-dark(#e3e7ea,#3a3e78);--acc:light-dark(#0a7d86,#37b6c0);--pick:light-dark(#effbeb,#1b4a45);--pickline:light-dark(#58b95c,#58c26a);--wood:#d99a5b;--wood2:#a9683a}
+#v-day,#v-garden{--soft:light-dark(#4d5661,#b9bde0)}
+.btn.ghost{--lip:var(--edge);background:var(--paper)}
+.fld,.sel,.ak-q,#chM,.cv-pages input,.cv-key input,.ch-f input,.dy-grid input,.qin input,.nt-s{border:2px solid var(--edge)!important;border-radius:16px!important;background:var(--paper)!important}
+
+/* ---------- top bar: part of the sky ---------- */
+.top{background:var(--sky1);color:var(--on-sky);padding-bottom:10px}
+body[data-view=more] :is(.srch,.add,.find){display:none}
+.brand{font:800 25px/1 var(--game);letter-spacing:0;gap:6px}
+.brand .ic{width:38px;margin:-4px 0}
+.top-purse .purse{height:38px;font-size:18px}.top-purse{min-height:44px;display:flex;align-items:center}
+.srch,.add{width:44px;height:44px;border-radius:15px;background:#fff;color:#22304a;box-shadow:0 4px 0 #0b1f4740;margin-bottom:4px;transition:transform .07s,box-shadow .07s}
+.add{background:var(--gold);color:var(--goldink);box-shadow:0 4px 0 var(--goldlip);font:700 17px/1 var(--game)}
+.srch svg,.add svg{stroke-width:2.8}
+.srch:active,.add:active{transform:translateY(4px);box-shadow:none}
+.find{height:46px;border-radius:16px;background:#fff;color:#1b2030;color-scheme:light}
+.find input::placeholder{color:#59616d}
+@media(min-width:521px){.add{width:auto}}@media(max-width:370px){.brand span{display:none}}
+.top :focus-visible{outline-color:var(--on-sky)}
+
+/* ---------- a page starts with sky and a hill ---------- */
+.hill{position:absolute;left:0;bottom:-1px;width:100%;height:46px;z-index:-1;display:block}.hill path{fill:var(--hill)}
+.gm-head{position:relative;isolation:isolate;min-height:128px;margin:0 calc(50% - 50vw) 18px;padding:6px max(18px,50vw - 532px) 0;background:linear-gradient(var(--sky1),var(--sky2));color:var(--on-sky);border-bottom:5px solid var(--hill2)}
+.set .gm-head{padding-inline:max(18px,50vw - 294px)}
+.gm-head h1.pg{font:800 36px/1.1 var(--game);margin:0}
+.gm-head p{margin:0;font:600 17px/1.3 var(--game);min-height:1.3em}
+.hd-glim{position:absolute;bottom:2px;right:max(20px,50vw - 520px)}.set .hd-glim{right:max(20px,50vw - 290px)}
+.hd-glim .glim{width:104px}
+
+/* stars at night, clouds by day */
+:is(.gm-head,.hm-scene)::before{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none}
+[data-sky=night] :is(.gm-head,.hm-scene)::before{background:radial-gradient(circle,#fff 1.5px,#0000 2px) 12px 20px/97px 83px,radial-gradient(circle,#ffeeb0 2px,#0000 2.6px) 60px 6px/151px 121px,radial-gradient(circle,#ffffffb0 1px,#0000 1.6px) 30px 44px/61px 57px}
+[data-sky=day] :is(.gm-head,.hm-scene)::before,[data-sky=dusk] :is(.gm-head,.hm-scene)::before{--c:#ffffffb8;background:radial-gradient(circle 17px at 24px 24px,var(--c) 96%,#0000),radial-gradient(circle 23px at 50px 20px,var(--c) 96%,#0000),radial-gradient(circle 14px at 76px 27px,var(--c) 96%,#0000);background-size:100px 41px;background-repeat:no-repeat;background-position:52% 34px}
+[data-sky=dusk] :is(.gm-head,.hm-scene)::before{--c:#ffd9c9}
+[data-sky=night] .gm-head::before{-webkit-mask:linear-gradient(90deg,#0000 58%,#000 66%);mask:linear-gradient(90deg,#0000 58%,#000 66%)}
+.hm-scene::before{background-position:3% 74px!important}[data-sky=night] .hm-scene::before{background-position:12px 20px,60px 6px,30px 44px!important}
+
+/* ---------- bottom bar ---------- */
+.nav{background:var(--paper);border-top:2px solid var(--edge)}
+.nav button{height:66px;gap:0;font:700 13px/1.1 var(--game);color:var(--mute)}
+.nav .ic{width:36px;height:36px;filter:saturate(.35);opacity:.72;transition:transform .15s}
+.nav button[aria-current=page]{color:light-dark(#086d75,#7fe0e8)}
+.nav button[aria-current=page] .ic{filter:none;opacity:1;transform:scale(1.14) translateY(-2px);animation:navHop .36s ease-out}
+.nav button:active .ic{transform:scale(.92)}
+#app{padding-bottom:calc(76px + var(--sb))}
+
+/* ---------- Home ---------- */
+.hm-scene{position:relative;isolation:isolate;margin:0 calc(50% - 50vw);padding:4px 18px 0;background:linear-gradient(var(--sky1),var(--sky2));color:var(--on-sky)}
+.hm-scene .hill{height:78px}
+.hm-say{position:relative;width:fit-content;max-width:min(340px,100%);margin:0 auto;background:#fffdf6;color:#1d2140;border-radius:20px;padding:11px 18px;font:700 19px/1.25 var(--game);text-align:center;text-wrap:balance}
+.hm-say::after{content:"";position:absolute;left:24%;top:100%;border:solid #0000;border-width:11px 9px 0;border-top-color:#fffdf6}
+.hm-row{display:flex;justify-content:center;align-items:flex-end;gap:clamp(4px,4vw,26px);padding:12px 0 16px}
+.hm-glim .glim{width:clamp(118px,37vw,160px)}
+.hm-book{position:relative;width:clamp(112px,34vw,150px);rotate:3deg;margin-bottom:8px;transition:transform .1s}
+.hm-book:active{transform:translateY(4px)}
+.hm-book .cv{border-radius:5px 9px 9px 5px;box-shadow:inset 4px 0 0 #0002,4px 3px 0 #f6f1e4,7px 5px 0 #cfc6b1,10px 16px 14px #0004}
+#homeBody>.gd-sheet{border-color:var(--hill2)}
+.hm-now{text-align:center;max-width:460px;margin:0 auto}
+.gd-sheet .hm-now h2{font:800 27px/1.12 var(--game);overflow-wrap:anywhere;text-wrap:balance}
+.hm-now p{margin:3px 0;color:var(--soft);font-size:15px}
+.hm-now .pg{height:20px;border-radius:10px;margin:12px 0 6px}.hm-now .pg i{border-radius:10px;background:linear-gradient(#fff6 0 0) 9px 4px/calc(100% - 18px) 4px no-repeat,var(--leaf)}
+.hm-now .nums{display:flex;justify-content:space-between;font:700 17px/1.3 var(--game)}
+.hm-now .btn{width:100%;height:56px;justify-content:center;font-size:21px;margin-top:12px}
+h2.sec,.gd-sheet h2.sec{font:800 22px/1.2 var(--game);margin:26px 0 12px;align-items:center;gap:10px}
+h2.sec button{min-height:44px;font:700 16px/1 var(--game);color:light-dark(#086d75,#6fd6de);flex:none}
+h2.sec .ic{width:44px;margin:-6px 0;flex:none}.set h2.sec{justify-content:flex-start}.set h2.sec:first-of-type{margin-top:22px}
+
+/* ---------- books: covers stand on a plank, and the plank shows how far you are ---------- */
+.grid{gap:22px 16px;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));padding:4px 0 18px}
+.shelf{padding:4px 8px 10px;margin:0 -8px;scroll-padding:0 8px}
+.card,.shelf .card{display:grid;grid-template:auto 18px auto 1fr/minmax(0,1fr) 34px;align-content:start}
+.card::before{content:"";grid-area:2/1/3/3;margin:0 -8px;background:linear-gradient(#ffe0b0 0 3px,var(--wood) 3px 12px,var(--wood2) 12px)}
+[data-sky=night] .card::before{filter:brightness(.86)}
+.card .open{grid-area:1/1/2/3;padding:0 5px;display:flex;align-items:flex-end;transition:transform .08s}
+.card .open:active{transform:translateY(3px)}
+.card .open .cv{border-radius:4px 7px 0 0;box-shadow:inset 3px 0 0 #0002,0 -1px 0 #0001,5px 0 9px -2px #0004}
+.card .bar{grid-area:2/1/3/3;z-index:1;margin:4px 6px 0;height:8px;border-radius:4px;background:#5d3416}
+.card .bar i{border-radius:4px;background:linear-gradient(#fff6 0 0) 3px 1.5px/calc(100% - 6px) 2px no-repeat,#64d970}
+.card .t{grid-area:3/1/4/3;font:700 16px/1.2 var(--game);margin:7px 0 0;padding:0}
+.card .s{grid-area:4/1/5/3;font-size:13px;line-height:1.35;margin:1px 0 0;color:var(--mute);overflow-wrap:anywhere}
+.card .s .by{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.card .dots{grid-area:4/2/5/3;position:static;width:44px;height:44px;margin:0 -10px -13px 0;justify-self:end;align-self:end;color:var(--mute)}
+.new,.done{right:0;top:9px;padding:3px 9px 4px;border-radius:10px 0 0 10px;font:800 13px/1.15 var(--game);letter-spacing:0;background:var(--gold);color:var(--goldink)}
+.done{background:#3fa648;color:#fff;background:#2c8737}
+.card .gen{font-size:14px;padding:12% 8%}.grid.list .gen span,.mh .gen span{display:none}
+.addc{border:3px dashed var(--edge);border-radius:18px;font:700 16px/1.2 var(--game);color:var(--mute);margin:0 4px}
+.addc svg{width:34px;height:34px;stroke-width:3;color:var(--leaf)}
+.subj h2 small{font:600 15px/1 var(--game)}
+.subj h2>span{flex:1;overflow-wrap:anywhere}
+.subj h2 .fl{width:56px;margin:-18px -6px -6px -8px;flex:none}
+.grid.list{gap:10px}
+.grid.list .card{display:grid;grid-template:auto auto/54px minmax(0,1fr) 44px;gap:0 14px;align-content:center;align-items:center;padding:10px 6px 10px 12px;background:var(--paper);border:2px solid var(--edge);border-bottom-width:5px;border-radius:20px}
+.grid.list .card::before{display:none}
+.grid.list .card .open{grid-area:1/1/3/2;padding:0}
+.grid.list .card .t{grid-area:1/2/2/3;align-self:end;font-size:18px}.grid.list .card .s{grid-area:2/2/3/3;align-self:start}
+.grid.list .card .dots{grid-area:1/3/3/4;margin:0;align-self:center}
+.tools{gap:10px 8px}.tools .sp{flex:0 0 100%;height:0;margin-top:-10px}.tools .sel{margin-right:auto}
+.none{font:600 18px/1.3 var(--game)}
+
+/* ---------- buttons that choose: chips, switches of view, tabs ---------- */
+.chip{height:auto;min-height:44px;padding:4px 12px;border:2px solid var(--edge);border-bottom-width:4px;border-radius:22px;background:var(--paper);font:700 16px/1.2 var(--game)}
+.chip:active{transform:translateY(2px)}
+.chip:is([aria-pressed=true],[aria-checked=true]),#chSheet .chip[aria-checked=true],#daySheet .chip:is([aria-pressed=true],[aria-checked=true]),.dy-card .chip:is([aria-pressed=true],[aria-checked=true]){background:var(--pick);color:var(--ink);border-color:var(--pickline)}
+.seg{background:var(--track);border-radius:18px;padding:4px;gap:4px}
+.seg button{min-height:44px;border-radius:14px;font:700 16px/1.15 var(--game);color:var(--soft)}
+.seg button[aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 3px 0 #0b1f4726;font-weight:800}
+.sel{height:44px;padding:0 10px;font:700 16px/1 var(--game)}
+.ico{width:44px;height:44px;border-radius:15px;color:var(--mute)}.ico[aria-pressed=true]{color:var(--ink);background:var(--track)}
+.gd-month .ico{color:inherit}
+
+/* ---------- Settings ---------- */
+.box,#moreAa>.box{background:var(--paper);border:2px solid var(--edge);border-bottom-width:5px;border-radius:22px;padding:16px}
+.note{font-size:15px}
+#limitsSlot h2.sec::before{content:"";width:44px;height:44px;margin:-6px 0;background:url(art/i-hourglass.webp) center/contain no-repeat}
+.lab{font:700 17px/1.2 var(--game);color:var(--ink)}
+.sw{font:700 17px/1.25 var(--game);padding:12px 0;border-top:2px solid var(--line);min-height:60px}
+.sw small{font:400 14px/1.35 Inter,sans-serif;margin-top:2px}
+.tg{width:58px;height:44px;padding:5px 0;border-radius:22px;background:light-dark(#c3cad1,#4b5096) content-box}
+.tg::after{width:26px;height:26px;top:9px;left:4px;box-shadow:0 2px 0 #0002}
+.tg[aria-checked=true]{background-color:#43b14d}.tg[aria-checked=true]::after{transform:translateX(24px)}
+.themes button{border:2px solid var(--edge);border-bottom-width:5px;border-radius:18px;font:700 15px/1.2 var(--game);background:var(--paper)}
+.fonts button{min-height:52px;border:2px solid var(--edge);border-bottom-width:4px;border-radius:16px;background:var(--paper)}
+.cv-m button{border:2px solid var(--edge);border-bottom-width:5px;border-radius:18px;background:var(--paper)}
+.cv-m button b{font:700 18px/1.2 var(--game)}
+.themes button[aria-pressed=true],.fonts button[aria-pressed=true],.cv-m button[aria-checked=true]{border-color:var(--pickline);background:var(--pick);box-shadow:none}
+.fonts button[aria-pressed=true]::after{width:24px;height:24px;background:url(art/i-check.webp) center/contain no-repeat}
+.size button.az{border-radius:15px;background:var(--paper);border:2px solid var(--edge);border-bottom-width:4px}
+.dotsz button i{width:10px;height:10px;background:var(--track)}.dotsz button.on i{background:var(--leaf)}
+.dotsz button[aria-pressed=true] i{width:20px;height:20px;background:var(--leaf);border:4px solid var(--paper);box-shadow:0 0 0 2px var(--leaf);box-sizing:content-box;width:12px;height:12px}
+
+/* sliders: a thick track and a fat white knob */
+input[type=range]{-webkit-appearance:none;appearance:none;background:none;height:44px!important;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:var(--track)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-8px;border-radius:50%;background:#fff;border:7px solid var(--leaf);box-shadow:0 3px 0 #0003}
+
+/* ---------- sheets, questions and short messages ---------- */
+#scrim{background:#0b0d2e80}
+.sheetp{border-radius:30px 30px 0 0}
+.grab{width:54px;height:7px;border-radius:4px;background:var(--track);margin:10px auto 6px}
+.tabs{border:0;padding:4px;margin:2px 14px 4px;gap:4px;background:var(--track);border-radius:18px}
+.tabs button{height:44px;border:0;border-radius:14px;font:700 16px/1 var(--game);color:var(--soft)}
+.tabs button[aria-selected=true]{background:var(--paper);color:var(--ink);box-shadow:0 3px 0 #0b1f4726}
+.cv-h,#noteSheet .cv-h{font:800 27px/1.12 var(--game)}
+.cv-s{font-size:15px}.cv-link,.ak-prev button{font:700 16px/1.2 var(--game);color:light-dark(#086d75,#6fd6de)}
+.mh b{font:800 21px/1.15 var(--game)}
+.mi,.sheetp .mi{min-height:58px;margin-top:10px;padding:8px 16px!important;border:2px solid var(--edge)!important;border-bottom-width:5px!important;border-radius:18px;background:var(--paper);font:700 18px/1.2 var(--game)}
+.mi:active{transform:translateY(3px)}
+.mi.red{color:light-dark(#c62828,#ff9c94)}
+.toc a,.res a{min-height:52px;align-items:center;font:600 17px/1.25 var(--game);border-bottom-width:2px}.res a{align-items:stretch}
+.sl{border-bottom-width:2px}.sl>span{font:700 17px/1.2 var(--game)}.sl small{font:400 14px/1.3 Inter,sans-serif}
+.sl button{height:44px;border:2px solid var(--edge);border-bottom-width:4px;border-radius:15px;font:700 16px/1 var(--game);background:var(--paper)}
+.sl button.has{background:var(--gold);color:var(--goldink);border-color:var(--gold) var(--gold) var(--goldlip)}
+.ak-prev,.ak-f,.ak-n,.dy-two>div{border-radius:18px}
+.ak-l>button:first-child{font:600 17px/1.25 var(--game)}.ak-l small{font:400 13px/1.3 Inter,sans-serif}
+.cv-go,.ak-go .btn{height:54px;font-size:19px}
+.mb{position:relative;border-radius:28px!important;border:0;overflow:visible}
+.mb p{font:700 20px/1.3 var(--game)!important}
+.ma{gap:10px}.ma button{min-height:50px;border-radius:16px!important;border:2px solid var(--edge)!important;border-bottom-width:5px!important;background:var(--paper)!important;color:var(--ink)!important;font:700 18px/1 var(--game)!important}
+.ma button.y{background:#d43a44!important;border-color:#d43a44 #d43a44 #98232c!important;color:#fff!important}
+#toast{background:#28306b;border-radius:20px;padding:13px 20px;font:700 17px/1.25 var(--game);box-shadow:0 5px 0 #0b0d2e55;width:max-content}
+.empty{grid-template-columns:minmax(0,1fr);text-align:center;padding:6px 0 10px;max-width:460px;margin:0 auto}
+.empty h3{font:800 32px/1.1 var(--game)!important;margin:0 0 8px!important}
+.empty p{margin:0 auto 18px}.empty .acts{display:grid;gap:12px;margin:0}.empty .btn{height:56px;justify-content:center;font-size:20px}
+.drop{border-width:3px;border-radius:20px}@media(hover:none){.drop{display:none}}
+
+/* ---------- around an open book: the page stays as it is, its controls join the game ---------- */
+.chrome{font-family:var(--game)}
+#topc{border-bottom:3px solid color-mix(in srgb,var(--rink) 12%,transparent)}
+#topc .ttl{font:700 18px/1.2 var(--game)}
+.rb{border-radius:15px}.rb svg.i{stroke-width:2.4}.rb:active{background:color-mix(in srgb,var(--rink) 12%,transparent)}
+#bmBtn[aria-pressed=true] svg{fill:#e8505b;stroke:#e8505b}#ribbon{background:#e8505b}
+#botc{border-top:3px solid color-mix(in srgb,var(--rink) 12%,transparent);border-radius:26px 26px 0 0}
+#botc .l1{font:700 16px/1.3 var(--game)}#botc .l1 button{font:inherit;min-height:32px}
+#botc,#reader{--track:color-mix(in srgb,var(--rink) 16%,transparent);--leaf:#3fae49}
+#chap{font:600 15px/1.2 var(--game)}
+#stBtn,#askBtn,#noteBtn,#gotoF button{flex:none;height:46px;padding:0 16px;border:0;border-radius:15px;font:700 17px/1 var(--game);background:#0a7d86;color:#fff;box-shadow:0 4px 0 #064f56;margin-bottom:4px}
+#stBtn{background:var(--gold);color:var(--goldink);box-shadow:0 4px 0 var(--goldlip)}
+#noteBtn{background:color-mix(in srgb,var(--rink) 10%,var(--rbg));color:var(--rink);box-shadow:0 4px 0 color-mix(in srgb,var(--rink) 26%,var(--rbg))}
+:is(#stBtn,#askBtn,#noteBtn):active{transform:translateY(4px);box-shadow:none}
+#gotoF input{height:46px;border-radius:15px;border-width:2px}
+@media(max-width:360px){#botc .l2{gap:8px}#stBtn,#askBtn,#noteBtn{padding:0 11px}}
+
+/* ---------- stories ---------- */
+.st-bars i{height:9px;border-radius:5px}.st-bars i::after{border-radius:5px}
+.st-text h2{font-family:var(--game);font-weight:800}
+.st-x,.st-foot .st-play{border-radius:16px}.st-foot button{font:700 16px/1 var(--game)}
+.st-end button{height:50px;border-radius:16px;font:700 18px/1 var(--game);box-shadow:0 4px 0 color-mix(in srgb,var(--lit),#000 35%);margin-bottom:4px}
+.st-end button:active{transform:translateY(4px);box-shadow:none}
+#stPill{height:54px;border-radius:18px;background:var(--gold);color:var(--goldink);font:800 18px/1 var(--game);box-shadow:0 5px 0 var(--goldlip)}
