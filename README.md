@@ -57,6 +57,12 @@ A finished task plants a flower and earns coins, and coins buy other flowers. `g
 - When the page starts, the garden only adds what is missing, so changing a goal later does not take flowers from earlier days.
 - Coins exist only in the app. They are not money and cannot be bought.
 
+## How friend challenges work
+
+There is no server and no account, by Rushikesh's choice. `challenge.js` puts a card on Today and keeps everything in `localStorage` under `pl.challenges`. **Friends see progress only when it is sent to them.** A message has a readable part for anyone, and a last line starting `PL1:` that another Paperlight reads when the message is pasted. The first message is also the invitation. The line holds the challenge, the sender's name, their tasks and one bit per task and day; nothing else from Today is in it. `readLine` treats it as untrusted and keeps only known shapes. A newer message from the same person replaces the older one.
+
+A task linked to water, workout or skincare follows `PLDaily.facts(day)` after each `pl-day` event. Ticking a typed task dispatches `pl-task` on `window` with `{id, day, done, title}`.
+
 ## Map of the code
 
 [Graphify](https://github.com/Graphify-Labs/graphify) builds a searchable map of the code locally, without an API key:

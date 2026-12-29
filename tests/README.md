@@ -28,6 +28,9 @@ Run with `cd tests && npm install && npx playwright install chromium && npm test
 | Today: time | Minutes lost or counted twice | Browser, set clock | Timer over a restart and midnight, forgotten timer, by hand, reading, phone apps with and without access |
 | Today: privacy | Personal data leaves the phone | Browser, counts requests | No request at all, script in names shown as plain text |
 | Today: layout | Cut off, unreachable, unreadable | Browser | 3 phone sizes, light and dark contrast, touch size, Back |
+| Challenges: messages | Friends see wrong or old progress | Browser, two phones | Invite, join, progress both ways, old and own messages, year-long challenge, cut-off text |
+| Challenges: ticking | Ticks lost or unfair | Browser, set clock | Linked tasks and undo, restart, start on 1 January, weekly tasks, late joiners |
+| Challenges: privacy | Personal data in a message, or a friend's text runs code | Browser | Message contents after logging water and weight, no request, hostile and broken messages |
 | Update from stage 2 | Books, stories or answers lost | Browser, real database | Upgrade from database version 3 |
 | Garden: coins | Paid twice, or lost | Browser, real database | Undo and redo, restart, new day, earlier days, changed goal, logs from before the garden |
 | Garden: own and challenge tasks | A missed task disappears, endless coins | Browser, set clock | Daily and one-time tasks, limits, paid for the first 5 a day |
@@ -37,6 +40,7 @@ Run with `cd tests && npm install && npx playwright install chromium && npm test
 
 ## Not covered here
 
+- Opening WhatsApp from the Android app, and copying a message out of WhatsApp.
 - A real request to Anthropic: whether the key is accepted from the app, the true cost, and how good the stories, answers and animations are.
 - A real phone: camera cutout, Android's Back button, secure storage, speed of the animations.
 - Reminders arriving while Paperlight is closed, and real app times. The Android app does both.
