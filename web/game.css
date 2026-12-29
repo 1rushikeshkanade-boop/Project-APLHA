@@ -114,6 +114,7 @@ h2.sec .ic{width:44px;margin:-6px 0;flex:none}.set h2.sec{justify-content:flex-s
 /* ---------- Settings ---------- */
 .box,#moreAa>.box{background:var(--paper);border:2px solid var(--edge);border-bottom-width:5px;border-radius:22px;padding:16px}
 .note{font-size:15px}
+#limitsSlot h2.sec::before{content:"";width:44px;height:44px;margin:-6px 0;background:url(art/i-hourglass.webp) center/contain no-repeat}
 .lab{font:700 17px/1.2 var(--game);color:var(--ink)}
 .sw{font:700 17px/1.25 var(--game);padding:12px 0;border-top:2px solid var(--line);min-height:60px}
 .sw small{font:400 14px/1.35 Inter,sans-serif;margin-top:2px}
