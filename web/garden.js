@@ -2,7 +2,7 @@
    Store: garden, one record per flower. Coins are never stored: they are what the flowers earned minus what the bought ones cost, so they cannot drift.
    A task pays once a day. Undoing it takes its flower and coins back; doing it again returns the same flower to its place. */
 {
-const {$,esc,clamp,toast,ask,DB,LS,R,openSheet,closeSheets,setView}=window.PL,D=window.PLDaily,F=window.Flowers;
+const {$,esc,clamp,toast,ask,DB,LS,R,openSheet,closeSheets,setView}=window.PL,D=window.PLDaily,F=window.Flowers,G=window.Glim;
 const TASKS={water:{name:'Water goal',short:'Water',coins:10,flower:'cornflower',at:'Water',did:'Water goal reached'},workout:{name:'Workout',short:'Workout',coins:20,flower:'marigold',at:'Gym',did:'Workout done'},
   am:{name:'Morning skincare',short:'Morning skin',coins:5,flower:'daisy',at:'Skincare',did:'Morning skincare done'},pm:{name:'Evening skincare',short:'Evening skin',coins:5,flower:'moonflower',at:'Skincare',did:'Evening skincare done'}};
 const OWN={coins:5,flower:'zinnia'},CHALLENGE={coins:5,flower:'poppy'};
@@ -29,11 +29,21 @@ function freeCell(m){const used=new Set(inMonth(m).map(f=>f.cell)),free=[];for(l
 
 /* ---------- earning ---------- */
 const fresh=new Set();
+const mine=o=>o.task==='own'||o.task==='challenge';
+/* Glim celebrates the first time a task is finished. Done again after an undo, or with Glim switched off, a line of text is enough. */
+function announce(f,o,again){const text=()=>toast(`${o.did}. ${NAMES[f.type]} planted${f.coins?`, ${one(f.coins)} earned`:''}.`,3400);
+  if(again||(mine(o)?!G.cheer(f.type,f.coins):!G.celebrate({task:o.task,flower:f.type,coins:f.coins,before:coins()-f.coins,run:streak()})))queueMicrotask(text);
+  else if(!mine(o)&&f.day===D.today()&&C.full!==f.day&&doneCount()===4){C.full=f.day;saveC();G.celebrate({task:'full',coins:0,before:coins(),run:streak()})}}
+const doneCount=()=>Object.keys(TASKS).filter(k=>{const f=all.get(`t:${D.today()}:${k}`);return f&&f.on}).length;
+/* Days in a row with at least one finished task. Today counts once something is done, and until then the run is still alive. */
+const before=k=>{const [y,m,d]=k.split('-').map(Number),x=new Date(y,m-1,d-1);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
+const activeDays=()=>new Set(live().filter(f=>!f.price).map(f=>f.day));
+function streak(){const S=activeDays();let k=D.today(),n=0;if(!S.has(k))k=before(k);while(S.has(k)){n++;k=before(k)}return n}
 function earn(id,day,o,quiet){const old=all.get(id);if(old&&old.on)return false;const month=day.slice(0,7);
   const f=old?{...old,on:true}:{id,type:o.flower,day,month,task:o.task,title:o.title,t:Date.now(),on:true,cell:-1};
-  f.coins=o.task==='own'||o.task==='challenge'?live().filter(x=>x.day===day&&x.coins>0&&(x.task==='own'||x.task==='challenge')).length<PAID?o.coins:0:o.coins;
+  f.coins=mine(o)?live().filter(x=>x.day===day&&x.coins>0&&mine(x)).length<PAID?o.coins:0:o.coins;
   if(f.cell<0||at(f.month,f.cell))f.cell=freeCell(f.month);
-  keep(f);if(!quiet){fresh.add(id);setTimeout(()=>toast(`${o.did}. ${NAMES[f.type]} planted${f.coins?`, ${one(f.coins)} earned`:''}.`,3400))}return true}
+  keep(f);if(!quiet){fresh.add(id);announce(f,o,!!old)}return true}
 function unearn(id){const f=all.get(id);if(!f||!f.on)return false;keep({...f,on:false});fresh.delete(id);return true}
 /* On start only adds, so a goal or routine changed later never takes flowers from earlier days. */
 function check(day,quiet){const f=D.facts(day);let ch=false;for(const [k,t] of Object.entries(TASKS)){const id=`t:${day}:${k}`;if(f[k])ch=earn(id,day,{...t,task:k,title:t.name},quiet)||ch;else if(!quiet)ch=unearn(id)||ch}return ch}
@@ -59,7 +69,7 @@ const thisMonth=()=>D.today().slice(0,7);
 
 /* ---------- on Today ---------- */
 const slot=$('#gardenSlot');
-function paintToday(){if(!ready||$('#v-day').hidden)return;const day=D.cur(),f=D.facts(day),L=tasksOn(day),a=document.activeElement,back=a&&slot.contains(a)&&a.dataset.gd?`[data-gd="${a.dataset.gd}"]${a.dataset.v?`[data-v="${CSS.escape(a.dataset.v)}"]`:''}`:'';
+function paintToday(){if(!ready||$('#v-day').hidden)return;G.paint({done:doneCount(),water:D.water(D.today()),run:streak(),on:activeDays().has(D.today())});const day=D.cur(),f=D.facts(day),L=tasksOn(day),a=document.activeElement,back=a&&slot.contains(a)&&a.dataset.gd?`[data-gd="${a.dataset.gd}"]${a.dataset.v?`[data-v="${CSS.escape(a.dataset.v)}"]`:''}`:'';
   slot.innerHTML=`<section class="dy-card gd-card" aria-label="Flowers for the day"><div class="hd"><h2>${day===D.today()?"Today's flowers":'Flowers for this day'}</h2>${btn('visit',purse(),{cls:'gd-purse',aria:`Open your garden. You have ${one(Math.max(0,coins()))}`})}</div>
     <div class="gd-pots">${Object.entries(TASKS).map(([k,t])=>`<button type="button" data-gd="jump" data-v="${t.at}" data-k="${k}" class="${f[k]?'on':''}${fresh.has(`t:${day}:${k}`)?' grow':''}" aria-label="${esc(`${t.name}, ${f[k]?`done, ${NAMES[t.flower].toLowerCase()} planted`:`not done yet, earns ${one(t.coins)}`}`)}">${F.svg(f[k]?t.flower:'seed')}<span>${t.short}</span><small>${f[k]?'Planted':'+'+t.coins}</small></button>`).join('')}</div>
     ${L.length?`<ul class="gd-tasks">${L.map(t=>{const on=doneOn(t,day);return `<li><button type="button" role="checkbox" aria-checked="${on}" data-gd="tick" data-v="${t.id}"><i>${on?F.svg(OWN.flower):''}</i><span>${esc(t.title)}</span></button></li>`}).join('')}</ul>`:''}
@@ -85,7 +95,8 @@ function paintGarden(){if(!ready||$('#v-garden').hidden)return;const M=months();
   </section>
   ${L.length?'':'<p class="note">Finish a task on Today and its flower appears here.</p>'}
   <h2 class="sec">What each task earns</h2><ul class="gd-earn">${[...Object.values(TASKS),{name:'A task of your own',...OWN},{name:'A challenge task',...CHALLENGE}].map(t=>`<li>${F.svg(t.flower)}<span>${t.name}<small>${NAMES[t.flower]}</small></span><b>${COIN}${t.coins}</b></li>`).join('')}</ul>
-  <p class="note">The first ${PAID} of your own and challenge tasks each day earn coins. Coins only buy flowers here. They are not real money.</p>`;
+  <p class="note">The first ${PAID} of your own and challenge tasks each day earn coins. Coins only buy flowers here. They are not real money.</p>
+  <h2 class="sec">Glim</h2><div class="box">${G.settings()}</div>`;
   const F0=page.querySelector(`.gd-cell[data-v="${focusCell}"]`);F0.tabIndex=0;if(had&&had.gd){const b=had.gd==='cell'?F0:page.querySelector(`[data-gd="${had.gd}"]:not(:disabled)`);if(b)b.focus({preventScroll:true})}
   bar.hidden=!plan;if(plan)bar.querySelector('span').textContent=plan.buy?`Tap a place for your ${NAMES[plan.buy].toLowerCase()}`:`Tap a new place for your ${NAMES[all.get(plan.move).type].toLowerCase()}`;
   fresh.clear()}
