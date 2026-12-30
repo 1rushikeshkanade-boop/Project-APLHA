@@ -1,10 +1,10 @@
 # Paperlight
 
-A PDF reader for the phone that can turn a chapter into a short illustrated story, answer questions about the book and animate a hard idea.
+A PDF reader for the phone that can turn a chapter into a short illustrated story, answer questions about the book and animate a hard idea. Its Today page logs water, gym, skincare, body and time.
 
 | Folder | What it holds |
 |---|---|
-| `web/` | The app's page. No build step: `index.html`, `reader.js` (library, subject shelves, reading), `ai.js` (key, models, the one request function), `stories.js` (chapter stories and the player), `ask.js` (questions and idea animations), `storyart.js` (cut-paper drawings) |
+| `web/` | The app's page. No build step: `index.html`, `reader.js` (library, subject shelves, reading), `ai.js` (key, models, the one request function), `stories.js` (chapter stories and the player), `ask.js` (questions and idea animations), `storyart.js` (cut-paper drawings), `daily.js` (the Today page) |
 | `tests/` | Browser tests and the test plan |
 | `tools/` | Bundles Anthropic's official SDK into `web/anthropic.min.js` |
 
@@ -24,6 +24,28 @@ The key is kept by the Android app's secure storage (`PLNative.secretSet` / `sec
 2. A page can also be sent as a picture, for formulas, figures and scans. This is on by default for books on a science shelf.
 3. An answer comes back as short JSON. An animation comes back in a line format (see `I_SYSTEM` in `web/ask.js`) that names a moving picture for each step, such as `particles` or `graph`. `storyart.js` draws and moves it.
 4. Both are kept in the `answers` store on the phone. Opening them, or asking the same question again, makes no request.
+
+## How Today works
+
+`daily.js` keeps everything on the phone and makes no network request. It has three stores in the page's database: `days` (one record per calendar day: drinks, skincare steps, body measurements, time), `sets` (one record per gym set) and `photos` (progress photos, made smaller first). The water goal, skincare steps, exercise list, weekly workout plan, targets and running timer are in `localStorage` under `pl.daily`.
+
+In the weekly plan, each weekday points to a routine, and a routine is a name with a list of exercises. The next goal for an exercise is worked out on the phone by `nextGoal` from the last workout's best set: one more rep, then more weight at the top of the rep range, up to the user's target.
+
+A few parts need the Android app, and the page hides or explains them when a function is missing:
+
+| Function | What it does |
+|---|---|
+| `PLNative.setReminders(json)` | Replaces all reminders. `{"items":[{"id","tag","time":"09:00","days":[1],"title","text","doneDay":"2026-12-29"}]}`. `days` are weekdays with Sunday as 0, and daily when missing. An item stays quiet on its `doneDay`, because its task is finished. A new notification replaces the one with the same `tag` |
+| `PLNative.exactState()` | `"on"` when reminders may be exact, otherwise `"ask"` |
+| `PLNative.askExact()` | Opens the "Alarms & reminders" setting |
+| `PLNative.reminderState()` | `"on"`, `"off"` or `"ask"` |
+| `PLNative.askReminders()` | Asks for the notification permission, or opens its settings |
+| `PLNative.usageDays(n)` | Time per app: `{"access":true,"days":[{"day","apps":[{"id","name","min"}]}]}` |
+| `PLNative.askUsage()` | Opens the usage access setting |
+
+Other parts of the page can follow what the user finishes: after each change `daily.js` sends a `pl-day` event with the day, and `PLDaily.facts(day)` returns `{water, workout, am, pm}`.
+
+The app calls `plOpenToday()` when a reminder is tapped and `plRemindersChanged()` when the user returns to it.
 
 ## Map of the code
 

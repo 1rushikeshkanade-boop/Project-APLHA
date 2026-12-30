@@ -1,4 +1,4 @@
-# Test plan: reader page, chapter stories, Ask and subject shelves
+# Test plan: reader page, chapter stories, Ask, subject shelves and Today
 
 Run with `cd tests && npm install && npx playwright install chromium && npm test`. Calls to Anthropic are answered by a mock, so the tests cost nothing and need no key.
 
@@ -18,9 +18,21 @@ Run with `cd tests && npm install && npx playwright install chromium && npm test
 | Science books | Formulas lost | Browser | Page picture is sent, readable size, about 1,700 tokens at most; scanned pages |
 | Subjects | A book disappears from the library | Browser, real database | Add, move, rename, remove, restart |
 | Update from stage 1 | Books or stories lost | Browser, real database | Upgrade from database version 2 |
+| Today: water | Wrong total, or lost at midnight | Browser, set clock | Adding, undo, deleting, goal, earlier days, new day, restart |
+| Today: reminders | Nagging, or none at all | Browser with a stand-in for the app | Water every 30 minutes, workout by weekday, skincare, ranges past midnight, quiet once done, permissions, tapping one |
+| Today: finished tasks | Garden or challenge pays wrongly | Browser | The event and facts after each change, undo, a changed plan |
+| Today: gym | Wrong current or best set | Browser | Sets, 62,5 typed with a comma, body weight, limits, chart, removing an exercise keeps its sets |
+| Today: weekly plan | Wrong routine on a day, logs lost | Browser, set clock | A routine per weekday, a week passing, order, shared, changed and deleted routines, a log from version 1.2 |
+| Today: goals | A goal that is too heavy or never moves | Browser, set clock | Next goal after each kind of workout, never above the target, light weights, body weight, target set and removed |
+| Today: skincare and body | History changes by itself | Browser | Ticks per day, edited steps, measurements, photos made smaller |
+| Today: time | Minutes lost or counted twice | Browser, set clock | Timer over a restart and midnight, forgotten timer, by hand, reading, phone apps with and without access |
+| Today: privacy | Personal data leaves the phone | Browser, counts requests | No request at all, script in names shown as plain text |
+| Today: layout | Cut off, unreachable, unreadable | Browser | 3 phone sizes, light and dark contrast, touch size, Back |
+| Update from stage 2 | Books, stories or answers lost | Browser, real database | Upgrade from database version 3 |
 
 ## Not covered here
 
 - A real request to Anthropic: whether the key is accepted from the app, the true cost, and how good the stories, answers and animations are.
 - A real phone: camera cutout, Android's Back button, secure storage, speed of the animations.
+- Reminders arriving while Paperlight is closed, and real app times. The Android app does both.
 - Scanned chapters. They are refused with a message, because Paperlight has no text recognition. A single scanned page can be asked about as a picture.

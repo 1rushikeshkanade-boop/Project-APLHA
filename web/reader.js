@@ -25,8 +25,8 @@ const SIZES=[14,15,16,17,18,20,22,24,27,30];
 const LHS=[1.35,1.6,1.9], TMARG=[14,26,44], PMARG=[0,8,20];
 
 /* ---------- book database (IndexedDB, memory fallback) ---------- */
-const DB={db:null,ok:false,mem:{books:new Map(),files:new Map(),stories:new Map(),answers:new Map()},
-  async open(){try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('paperlight',3);r.onupgradeneeded=()=>{for(const n of ['books','files','stories','answers'])if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n,{keyPath:'id'})};r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();res(r.result)};r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))});this.ok=true}catch(e){this.ok=false}},
+const DB={db:null,ok:false,mem:{books:new Map(),files:new Map(),stories:new Map(),answers:new Map(),days:new Map(),sets:new Map(),photos:new Map()},
+  async open(){try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open('paperlight',4);r.onupgradeneeded=()=>{for(const n of ['books','files','stories','answers','days','sets','photos'])if(!r.result.objectStoreNames.contains(n))r.result.createObjectStore(n,{keyPath:'id'})};r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();res(r.result)};r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))});this.ok=true}catch(e){this.ok=false}},
   tx(st,mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction(st,mode);const q=fn(t.objectStore(st));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
   async all(st='books'){if(this.ok){try{return await this.tx(st,'readonly',s=>s.getAll())||[]}catch(e){}}return [...this.mem[st].values()]},
   async put(st,v){if(this.ok){try{await this.tx(st,'readwrite',s=>s.put(v));return true}catch(e){console.warn(e)}}this.mem[st].set(v.id,v);return false},
@@ -100,7 +100,7 @@ function renderLib(){const seg=`<div class="seg" style="flex:1 0 100%"><button d
   if(!books.length){el.replaceChildren(emptyNode());return}
   el.innerHTML=L.length?`<div class="grid${V.list?' list':''}">${L.map(cardHTML).join('')}</div>`:`<p class="none">No books match.</p>`}
 function renderLibrary(){renderHome();renderLib();renderMore()}
-function setView(v){V.view=v;saveV();for(const id of ['home','lib','more'])$('#v-'+id).hidden=id!==v;for(const b of document.querySelectorAll('#nav button'))b.setAttribute('aria-current',b.dataset.view===v?'page':'false');scrollTo(0,0)}
+function setView(v){V.view=v;saveV();for(const id of ['home','lib','day','more'])$('#v-'+id).hidden=id!==v;if(v==='day'&&window.PLDaily)window.PLDaily.paint();for(const b of document.querySelectorAll('#nav button'))b.setAttribute('aria-current',b.dataset.view===v?'page':'false');scrollTo(0,0)}
 
 /* ---------- settings controls (used in the Aa sheet and the Settings tab) ---------- */
 const AATABS=[['themes','Themes'],['font','Font'],['layout','Layout'],['more','More']];
@@ -399,7 +399,7 @@ addEventListener('keydown',e=>{if(!R.open||(window.PLStories&&window.PLStories.p
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(R.open){const f=curFrac();R.cache.clear();R.frac=f;render(0)}},180)});
 
 /* ---------- what ai.js, stories.js and ask.js may use ---------- */
-window.PL={$,esc,clamp,toast,ask,nat,NAT,DB,R,LS,go,wake,pageText,openSheet,closeSheets,paintNav,isScience,closeChrome:()=>rd.classList.remove('ui')};
+window.PL={$,esc,clamp,toast,ask,nat,NAT,DB,R,LS,go,wake,pageText,openSheet,closeSheets,paintNav,isScience,setView,closeReader,closeChrome:()=>rd.classList.remove('ui')};
 
 /* ---------- start ---------- */
 const ready=window.PL.ready=(async()=>{await DB.open();books=await DB.all();})();
