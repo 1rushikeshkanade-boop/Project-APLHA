@@ -32,7 +32,7 @@ const ok = (s, o) => r => r.fulfill({ status: 200, headers: { ...CORS, 'content-
 const fail = (status, type, message) => r => r.fulfill({ status, headers: { ...CORS, 'content-type': 'application/json', 'x-should-retry': 'false' }, body: JSON.stringify({ type: 'error', error: { type, message } }) });
 
 /* A phone with Paperlight open. api answers calls to Anthropic; calls and errors are recorded. */
-async function phone(env, { api, size = { width: 412, height: 915 }, inset = 36, init, key, opts = {} } = {}) {
+async function phone(env, { api, size = { width: 412, height: 915 }, inset = 36, init, key, glim = false, opts = {} } = {}) {
   const ctx = await env.browser.newContext({ viewport: size, hasTouch: true, isMobile: true, deviceScaleFactor: 1, ...opts });
   const page = await ctx.newPage(), t = { ctx, page, calls: [], hosts: new Set(), errors: [] };
   page.on('pageerror', e => t.errors.push(e.message));
@@ -40,6 +40,8 @@ async function phone(env, { api, size = { width: 412, height: 915 }, inset = 36,
   await ctx.route('https://api.anthropic.com/**', async r => { t.calls.push({ headers: await r.request().allHeaders(), body: r.request().postDataJSON(), url: r.request().url() }); await (t.api || api || fail(500, 'api_error', 'no mock'))(r) });
   await page.addInitScript(px => { const f = () => document.documentElement && document.documentElement.style.setProperty('--nst', px + 'px'); f(); document.addEventListener('DOMContentLoaded', f) }, inset);
   if (key) await page.addInitScript(k => { if (location.protocol !== 'about:') localStorage.setItem('pl.anthropicKey', JSON.stringify(k)) }, KEY);
+  /* Celebrations cover the page, so only the tests about Glim switch them on. */
+  if (!glim) await page.addInitScript(() => { if (location.protocol !== 'about:' && !localStorage.getItem('pl.glim')) localStorage.setItem('pl.glim', '{"fun":false,"sound":false}') });
   if (init) await page.addInitScript(init);
   await page.goto(env.url + '/'); await page.evaluate(() => window.PL.ready);
   t.add = async name => { await page.setInputFiles('#file', path.join(FIX, name)); await page.waitForFunction(() => /Added|already/.test(document.querySelector('#toast').textContent)) };

@@ -145,7 +145,7 @@ function timeHTML(k){const L=totals([k]),t=k===today()&&C.timer;
     <div class="acts">${btn('addtime','Add time by hand',{cls:'btn ghost'})}</div>
     <div class="lab">Phone apps</div>${phoneHTML([k],3)}</section>`}
 function paint(){if(!ready||$('#v-day').hidden)return;const k=cur(),a=document.activeElement,f=a&&page.contains(a)&&a.dataset.dy?`[data-dy="${a.dataset.dy}"]${a.dataset.p?`[data-p="${a.dataset.p}"]`:''}${a.dataset.v?`[data-v="${CSS.escape(a.dataset.v)}"]`:''}`:'';
-  $('#dayTitle').textContent=nice(k);
+  $('#dayTitle').textContent=nice(k);if(window.PLGarden)window.PLGarden.paintToday();
   page.innerHTML=weekHTML()+waterHTML(k)+gymHTML(k)+skinHTML(k)+bodyHTML(k)+timeHTML(k);
   /* The water rises from where it was. */
   const w=page.querySelector('.fill'),to=clamp(drunk(k)/goalOn(k),0,1)*100;w.style.height=shownFill+'%';w.getBoundingClientRect();w.style.height=to+'%';shownFill=to;
@@ -319,5 +319,5 @@ window.plRemindersChanged=resumed;
 /* Tapping a reminder opens Today. */
 window.plOpenToday=async()=>{await loaded;if(R.open)closeReader();closeSheets();sel=null;setView('day')};
 const loaded=window.PL.ready.then(async()=>{for(const d of await DB.all('days'))days.set(d.id,{...blank(d.id),...d});sets=await DB.all('sets');ready=true;syncReminders();paint()});
-window.PLDaily={paint,loaded,today,facts};
+window.PLDaily={paint,loaded,today,facts,cur,nice,water:k=>drunk(k)/goalOn(k),logged:()=>[...new Set([...days.keys(),...sets.map(s=>s.day)])]};
 }

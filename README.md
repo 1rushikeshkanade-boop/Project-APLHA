@@ -4,7 +4,7 @@ A PDF reader for the phone that can turn a chapter into a short illustrated stor
 
 | Folder | What it holds |
 |---|---|
-| `web/` | The app's page. No build step: `index.html`, `reader.js` (library, subject shelves, reading), `ai.js` (key, models, the one request function), `stories.js` (chapter stories and the player), `ask.js` (questions and idea animations), `storyart.js` (cut-paper drawings), `daily.js` (the Today page) |
+| `web/` | The app's page. No build step: `index.html`, `reader.js` (library, subject shelves, reading), `ai.js` (key, models, the one request function), `stories.js` (chapter stories and the player), `ask.js` (questions and idea animations), `storyart.js` (cut-paper drawings), `daily.js` (the Today page), `garden.js` and `flowers.js` (the garden) |
 | `tests/` | Browser tests and the test plan |
 | `tools/` | Bundles Anthropic's official SDK into `web/anthropic.min.js` |
 
@@ -46,6 +46,26 @@ A few parts need the Android app, and the page hides or explains them when a fun
 Other parts of the page can follow what the user finishes: after each change `daily.js` sends a `pl-day` event with the day, and `PLDaily.facts(day)` returns `{water, workout, am, pm}`.
 
 The app calls `plOpenToday()` when a reminder is tapped and `plRemindersChanged()` when the user returns to it.
+
+## How the garden works
+
+A finished task plants a flower and earns coins, and coins buy other flowers. `garden.js` holds the rules and prices, `flowers.js` the drawings.
+
+- `daily.js` sends `pl-day` on `window` after every change, and the garden reads `PLDaily.facts(day)`. Challenges send `pl-task` with `{id, day, done, title}` for tasks the user typed.
+- Each flower is one record in the `garden` store. Its id holds the day and the task, so a task can pay only once a day. Undoing a task switches the record off.
+- The coin total is never stored. It is what the flowers earned minus what the bought ones cost.
+- When the page starts, the garden only adds what is missing, so changing a goal later does not take flowers from earlier days.
+- Coins exist only in the app. They are not money and cannot be bought.
+
+## How Glim works
+
+`glim.js` holds Paperlight's character, a paper lantern: the drawing, its lines, its sounds and its moves (in `glim.css`). It uses no AI and makes no request.
+
+- Each glass, set and skincare step gets a short reaction, on Today itself or popping up when Glim is out of sight. It never blocks a tap.
+- The first time water, a workout or a skincare routine is finished on a day, Glim floats down and hands over the coins. The coins are already saved by then, so closing the app early loses nothing. Repeating a task after an undo does not celebrate again.
+- Finishing all four adds one more celebration a day. Days in a row are worked out from the flowers.
+- Reactions and sounds can be switched off at the bottom of Garden. With reactions off, a line of text says what was earned.
+- `Glim.svg(mood, act)` returns every picture of the character.
 
 ## Map of the code
 

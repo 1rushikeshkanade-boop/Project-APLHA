@@ -1,0 +1,110 @@
+.gl-defs{position:absolute;width:0;height:0;overflow:hidden}
+/* ---------- Glim the lantern ---------- */
+.glim{display:block;overflow:visible}
+.glim g,.glim path,.glim ellipse{transform-box:view-box}
+.g-shadow{fill:#0003;transform-origin:80px 184px}
+.g-all,.g-body{transform-origin:80px 181px}
+.g-arm,.g-eye{transform-origin:0 0}
+.g-arm.l{transform:rotate(18deg)}.g-arm.r{transform:rotate(-18deg)}
+:is(.p-foam,.p-glass,.p-bar,.p-pouch,.p-bub,.p-z,.p-flower,.g-m,.g-smile,.g-nap){display:none}
+.m-calm .calm,.m-happy .open,.m-wow .open,.m-sip .sip,.m-nap .nap{display:block}
+.m-nap .g-eye,.m-sip .g-eye,.m-wow .g-eye{display:none}.m-nap .g-nap,.m-sip .g-smile,.m-wow .g-smile{display:block}
+.m-nap .p-z{display:block}
+/* breathing and blinking while nothing happens */
+.g-body{animation:glBreathe 3.200s ease-in-out infinite}.g-eye{animation:glBlink 4.600s infinite}
+.p-z text{animation:glBub 3s ease-in-out infinite}
+@keyframes glBreathe{50%{transform:scale(1.025,.975)}}
+@keyframes glBlink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+/* drink */
+.a-drink .p-glass{display:block;animation:glIn .3s cubic-bezier(.3,1.600,.5,1) both;transform-origin:118px 140px}
+.a-drink .g-arm.r{transform:rotate(38deg)}.a-drink .g-arm.l{transform:rotate(30deg)}
+.a-drink .g-water{transform:scaleY(.08);transform-origin:116px 142px;animation:glSip 1.500s .3s linear both}
+.a-drink .g-body{animation:glGulp .42s .3s ease-in-out 4}
+.a-drink .g-all{animation:glHop .5s 1.750s ease-out}
+@keyframes glSip{from{transform:none}}
+@keyframes glGulp{50%{transform:scale(1.050,.95)}}
+@keyframes glIn{from{transform:scale(0)}}
+@keyframes glHop{0%,100%{transform:none}20%{transform:scale(1.080,.9)}55%{transform:translateY(-16px) scale(.96,1.050)}}
+/* lift */
+.a-lift .p-bar{display:block;transform:translateY(24px);animation:glBar 1.900s ease-in-out both}
+.a-lift .g-arm.l{transform:rotate(152deg);animation:glArmL 1.900s ease-in-out both}.a-lift .g-arm.r{transform:rotate(-152deg);animation:glArmR 1.900s ease-in-out both}
+.a-lift .g-body{animation:glPush 1.900s ease-in-out both}
+@keyframes glBar{0%,8%{transform:translateY(116px)}28%,42%{transform:translateY(64px)}40%{transform:translateY(68px)}58%,100%{transform:translateY(68px)}}
+@keyframes glArmL{0%,8%{transform:rotate(20deg)}28%,42%,58%,100%{transform:rotate(152deg)}}
+@keyframes glArmR{0%,8%{transform:rotate(-20deg)}28%,42%,58%,100%{transform:rotate(-152deg)}}
+@keyframes glPush{0%,8%{transform:scale(1.060,.92)}28%{transform:scale(.97,1.030)}42%{transform:scale(1.050,.95)}58%,100%{transform:scale(.98,1.020)}}
+/* wash */
+.a-wash .p-foam,.a-wash .p-bub{display:block}
+.a-wash .p-foam circle{animation:glFoam 1.900s both;transform-box:fill-box;transform-origin:center}.a-wash .p-foam circle:nth-child(even){animation-delay:.12s}
+.a-wash .p-bub circle{animation:glBub 1.800s ease-out both;transform-box:fill-box;transform-origin:center}.a-wash .p-bub circle:nth-child(even){animation-delay:.3s}
+.a-wash .g-arm.l{animation:glRubL .36s ease-in-out 5 alternate both}.a-wash .g-arm.r{animation:glRubR .36s ease-in-out 5 alternate both}
+@keyframes glFoam{0%{transform:scale(0)}20%,72%{transform:none}100%{transform:scale(0)}}
+@keyframes glBub{0%{transform:translateY(24px) scale(.2);opacity:0}30%{opacity:1}100%{transform:translateY(-22px);opacity:0}}
+@keyframes glRubL{from{transform:rotate(120deg)}to{transform:rotate(158deg)}}@keyframes glRubR{from{transform:rotate(-120deg)}to{transform:rotate(-158deg)}}
+/* cheer, giggle and dance */
+:is(.a-cheer,.a-dance) .g-arm.l{transform:rotate(140deg);animation:glWaveL .3s ease-in-out infinite alternate}:is(.a-cheer,.a-dance) .g-arm.r{transform:rotate(-140deg);animation:glWaveR .3s ease-in-out infinite alternate}
+.a-cheer .g-arm.r .p-flower{display:block;transform:none}
+.a-cheer .g-all{animation:glHop .56s ease-out 4}
+.a-giggle .g-all{animation:glShake .16s ease-in-out 7 alternate}
+.a-dance .g-all{animation:glDance 1.120s ease-in-out infinite}
+@keyframes glWaveL{from{transform:rotate(128deg)}to{transform:rotate(166deg)}}@keyframes glWaveR{from{transform:rotate(-128deg)}to{transform:rotate(-166deg)}}
+@keyframes glShake{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+@keyframes glDance{0%,50%,100%{transform:none}25%{transform:translate(-9px,-15px) rotate(-10deg)}75%{transform:translate(9px,-15px) rotate(10deg)}}
+/* floating down with the pouch, then tossing the coins */
+:is(.a-give,.a-toss) .p-pouch{display:block}
+:is(.a-give,.a-toss) .g-arm.r{transform:rotate(12deg)}
+.a-give .g-arm.l{transform:rotate(150deg);animation:glWaveL .34s ease-in-out infinite alternate}
+.a-give .g-all{animation:glFloat 1.050s cubic-bezier(.3,.2,.4,1) both,glLand .45s 1.050s ease-out}
+.a-dance .g-shadow,.a-give .g-shadow{animation:glShade 1.050s both}
+.a-toss .g-all{animation:glHop .5s ease-out 2}
+@keyframes glFloat{0%{transform:translate(70px,-330px) rotate(16deg)}45%{transform:translate(-26px,-150px) rotate(-12deg)}100%{transform:none}}
+@keyframes glLand{0%{transform:scale(1.120,.84)}50%{transform:scale(.95,1.070)}100%{transform:none}}
+@keyframes glShade{from{transform:scale(.2);opacity:0}}
+/* Glim's place on Today: a room at dusk that gets lighter with every task */
+#glimHome{position:relative;display:grid;grid-template-columns:112px minmax(0,1fr);gap:6px;align-items:end;min-height:158px;margin:0 0 14px;padding:14px 16px 0 10px;border-radius:18px;overflow:hidden;color:#fff;
+  background:radial-gradient(circle 210px at 66px 88px,rgb(255 184 60/calc(var(--glow,.25)*.95)),rgb(255 150 60/calc(var(--glow,.25)*.42)) 45%,#0000 100%),linear-gradient(#28306b 0 132px,#3b8a56 132px)}
+.gl-me{align-self:end}.gl-me .glim{width:112px;margin-bottom:6px}
+#glimHome:not(.bright) .gl-me .glim{filter:brightness(calc(.86 + var(--glow,.25)*.2))}
+.gl-me:focus-visible{outline-color:#fff;outline-offset:-3px;border-radius:12px}
+.gl-say{align-self:center;padding-bottom:20px}
+.gl-say p{position:relative;margin:0;background:#fffdf6;color:#1d2140;border-radius:16px;padding:11px 14px;font:600 17px/1.350 Literata,Georgia,serif;width:fit-content}
+.gl-say p::before{content:"";position:absolute;left:-9px;bottom:16px;border:solid #0000;border-width:7px 10px 7px 0;border-right-color:#fffdf6}
+.gl-run{display:inline-flex;align-items:center;gap:6px;margin:9px 0 0;padding:3px 10px 3px 7px;border-radius:13px;background:#1d2450;font-size:14px;font-weight:600;line-height:1.300}
+.gl-run[hidden]{display:none}
+.gl-run svg,.ch-run svg{width:15px;height:18px;flex:none}
+/* popping up when Glim's place is out of sight */
+#glimPop{position:fixed;z-index:95;left:10px;right:10px;bottom:calc(136px + var(--sb));max-width:400px;margin:0 auto;display:flex;align-items:flex-end;gap:8px;pointer-events:none}
+#glimPop .glim{width:104px;flex:none}
+#glimPop p{margin:0 0 34px;background:#28306b;color:#fff;border-radius:16px;padding:12px 15px;font:600 17px/1.350 Literata,Georgia,serif;box-shadow:0 6px 24px #0005}
+#glimPop p span,.gl-say p span{display:flex;align-items:center;gap:6px;margin-top:4px}#glimPop .fl,.gl-say .fl{width:26px}
+#glimPop.on{animation:glPop .42s cubic-bezier(.3,1.500,.5,1) both}
+@keyframes glPop{from{transform:translateY(130px) scale(.7);opacity:0}}
+/* the celebration */
+#cheer{position:fixed;inset:0;z-index:140;display:flex;flex-direction:column;background:var(--bg);animation:chIn .22s ease-out}
+@keyframes chIn{from{opacity:0}}
+.ch-scene{position:relative;flex:1 1 0;min-height:0;overflow:hidden;background:#28306b}
+.ch-glow{position:absolute;left:50%;bottom:-10%;width:130vmin;height:130vmin;margin-left:-65vmin;border-radius:50%;background:radial-gradient(circle,#ffb83cd9,#ff963c66 38%,#0000 68%)}
+.ch-purse{position:absolute;z-index:3;top:calc(var(--st) + 16px);right:18px;display:flex;align-items:center;gap:8px;color:#fff;font:600 26px/1 Literata,Georgia,serif;font-variant-numeric:tabular-nums;background:#1d2450;border-radius:24px;padding:9px 16px 9px 11px}
+.ch-purse .coin{width:26px;height:26px}.ch-purse.hop{animation:chHop .16s ease-out}
+@keyframes chHop{50%{transform:scale(1.140)}}
+.ch-hill{position:absolute;left:0;bottom:0;width:100%;height:74px;display:block}
+.ch-row{position:absolute;left:0;right:0;bottom:26px;display:flex;justify-content:center;align-items:flex-end;gap:4px}
+.ch-glim .glim{width:min(200px,46vw,30vh)}
+.ch-row>.fl{width:min(92px,21vw,14vh);transform-origin:50% 97%;animation:gdgrow .8s 1.150s cubic-bezier(.3,1.500,.5,1) both}
+.full .ch-row>.fl{width:min(72px,14.500vw,14vh);animation-delay:calc(.35s + var(--i,0)*.15s)}
+.full .ch-row>.fl:nth-child(2){--i:1}.full .ch-row>.fl:nth-child(4){--i:2}.full .ch-row>.fl:nth-child(5){--i:3}
+.full .ch-glim .glim{width:min(170px,38vw,28vh)}
+.ch-rain i{position:absolute;top:-24px;width:11px;height:16px;border-radius:80% 0;animation:chRain linear both}
+@keyframes chRain{to{transform:translate(24px,90vh) rotate(560deg)}}
+.ch-text{flex:none;padding:20px 24px calc(var(--sb) + 22px);text-align:center;max-width:520px;width:100%;margin:0 auto}
+.ch-text h2{font:600 clamp(26px,7.600vw,34px)/1.150 Literata,Georgia,serif;margin:0 0 8px}
+.ch-text p{margin:0 0 12px;font-size:18px;line-height:1.400}
+.ch-text .ch-run{display:flex;justify-content:center;align-items:center;gap:7px;font-weight:600;font-size:16px}
+.ch-text .btn{width:100%;height:54px;justify-content:center;font-size:17px;margin-top:6px}
+.ch-text .btn:disabled{opacity:.55}
+.ch-coin{position:fixed;z-index:4;width:26px;height:26px;pointer-events:none}.ch-coin .coin{width:26px;height:26px}
+@media(max-height:480px){#cheer{flex-direction:row}.ch-text{flex:1 1 0;align-self:center;padding:16px 20px}.ch-glim .glim,.full .ch-glim .glim{width:min(22vw,40vh)}.ch-row>.fl,.full .ch-row>.fl{width:min(8vw,20vh)}}
+@media(max-width:350px){#glimHome{grid-template-columns:92px minmax(0,1fr);padding-right:12px}.gl-me .glim{width:92px}.gl-say p{font-size:16px;padding:10px 12px}}
+/* The coins line takes the place of the days, so the page below does not jump. */
+.gl-say p:has(span)+.gl-run{display:none}
+[data-glset]{height:44px;padding:7px 0;border-radius:22px;background-clip:content-box}[data-glset]::after{top:10px}

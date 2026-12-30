@@ -1,0 +1,61 @@
+/* ---------- the garden: cut-paper flowers in one bed per month ---------- */
+#v-garden{max-width:620px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.fl{display:block;aspect-ratio:3/4;overflow:visible}
+.coin{width:20px;height:20px;flex:none}
+.purse{position:relative;display:inline-flex;align-items:center;gap:7px;font:600 22px/1 Literata,Georgia,serif;font-variant-numeric:tabular-nums}
+.gd-top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+#gardenSheet .gd-top{margin:0 0 4px}
+/* Today */
+.gd-purse{min-height:44px;min-width:56px;display:flex;align-items:center;justify-content:flex-end}
+.gd-pots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:4px}
+.gd-pots button{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;font-size:13px;line-height:1.2}
+.gd-pots .fl{height:76px;border-bottom:3px solid light-dark(#b98a5c,#6d4c31);border-radius:0 0 3px 3px;padding:0 6px;box-sizing:content-box}
+.gd-pots small{color:var(--mute);font-size:13px}
+.gd-pots .on span{font-weight:600}
+.gd-tasks{list-style:none;margin:12px 0 0;padding:0}
+.gd-tasks li{border-top:1px solid var(--line)}
+.gd-tasks button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;text-align:left}
+.gd-tasks span{overflow-wrap:anywhere}
+.gd-tasks i{width:34px;height:34px;flex:none;border:2px solid var(--mute);border-radius:50%;display:flex;align-items:flex-start;justify-content:center;overflow:hidden}
+.gd-tasks [aria-checked=true] i{border-color:transparent;background:light-dark(#dcebcf,#24382a)}
+.gd-tasks i .fl{width:44px;flex:none;margin-top:-1px}
+/* the scene: day in the light look, night in the dark one */
+.gd-scene{--sky:light-dark(#cfe9f2,#101d3a);--far:light-dark(#a9d3a4,#1c3a3c);--near:light-dark(#8fc383,#1f4638);--bed:light-dark(#7ab56d,#1d4a34);position:relative;border-radius:18px;overflow:hidden;background:linear-gradient(var(--sky) 0 131px,var(--bed) 131px)}
+.gd-scene .sky{position:absolute;left:0;top:0;width:100%;height:132px}
+.gd-scene .h1{fill:var(--far)}.gd-scene .h2{fill:var(--bed)}
+.gd-scene .sun{position:absolute;right:15%;top:58px;width:38px;height:38px;border-radius:50%;background:light-dark(#ffd257,#f1ecd2);z-index:0}
+.gd-scene .sky{z-index:1}
+.gd-month{position:absolute;z-index:2;left:6px;right:6px;top:8px;display:flex;align-items:center;justify-content:space-between}
+.gd-month h2{font:600 21px/1.2 Literata,Georgia,serif;margin:0;text-align:center}
+.gd-month small{display:block;font:500 14px/1.3 Inter,sans-serif}
+.gd-month .ico{width:44px;height:44px}.gd-month .ico:disabled{opacity:.25}
+.gd-bed{position:absolute;left:0;right:0;top:116px;bottom:0;z-index:2}
+.gd-cell{position:absolute;width:15.600%;height:64px;margin-left:-7.800%;display:flex;justify-content:center;align-items:flex-end}
+.gd-cell .fl{width:min(66px,112%);flex:none;pointer-events:none;transform-origin:50% 97%;filter:drop-shadow(0 2px 0 rgba(0,40,10,.22))}
+.gd-cell i{width:12px;height:5px;border-radius:50%;background:light-dark(#69a45d,#275c41);margin-bottom:4px}
+.choosing .gd-cell.none i{width:30px;height:16px;margin-bottom:2px;background:light-dark(#8a5a34,#6d4c31);box-shadow:0 0 0 3px light-dark(#fff6,#fff3)}
+.gd-cell.lift .fl{transform:translateY(-10px) rotate(-6deg)}
+.gd-cell:focus-visible{outline-color:var(--ink);border-radius:10px}
+.grow .fl{animation:gdgrow .9s cubic-bezier(.3,1.5,.5,1) .15s both;transform-origin:50% 97%}
+@keyframes gdgrow{from{transform:scale(.1,0)}60%{transform:scale(.8,1.100)}to{transform:none}}
+.gd-earn{list-style:none;margin:0 0 10px;padding:0}
+.gd-earn li{display:flex;align-items:center;gap:14px;min-height:64px;border-bottom:1px solid var(--line)}
+.gd-earn .fl{width:36px;flex:none}.gd-earn span{flex:1}
+.gd-earn small{display:block;color:var(--mute);font-size:13px}
+.gd-earn b,.gd-shop b{display:flex;align-items:center;gap:6px;font:600 18px/1 Literata,Georgia,serif}
+.gd-bar{position:fixed;z-index:7;left:12px;right:12px;bottom:calc(72px + var(--sb));max-width:596px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--bg);border-radius:16px;padding:10px 10px 10px 16px;font-weight:600;box-shadow:0 4px 24px rgba(0,0,0,.3)}
+/* the sheet */
+#gardenSheet{max-height:88vh}
+.gd-shop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.gd-shop button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:14px 8px;border-radius:16px;background:light-dark(#e6f1df,#1b3026);font-size:15px}
+.gd-shop .fl{width:72px;margin-bottom:4px}
+.gd-shop small{font-size:13px;color:light-dark(#4b5a49,#a9bcae)}
+.gd-shop [aria-disabled=true]{background:var(--card)}.gd-shop [aria-disabled=true] small{color:var(--mute)}
+.gd-shop [aria-disabled=true] .fl{opacity:.55}
+.gd-one{display:flex;gap:18px;align-items:center}.gd-one .fl{width:84px;flex:none}
+#gardenSheet .acts{margin-top:16px}
+#gardenSheet .seg{margin-top:12px}#gardenSheet .seg button{min-height:44px}
+#gardenSheet .cv-key .btn{flex:none}
+#gardenSheet .ak-l>span{flex:1;padding:8px 0;font-size:15px;overflow-wrap:anywhere}#gardenSheet .ak-l small{display:block;color:var(--mute);font-size:13px}
+#gardenSheet .ak-l button{width:44px;height:44px;padding:10px;color:var(--mute);flex:none}
