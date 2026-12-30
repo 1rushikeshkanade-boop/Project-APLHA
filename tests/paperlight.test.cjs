@@ -14,7 +14,7 @@ run('the reader covers the whole screen and the top strip has the page colour in
     const [[c, share]] = await topPixels(p, 36); assert.equal(c, rgb, theme); assert.ok(share > .9, `${theme} ${share}`) }
   const box = await p.locator('#reader').boundingBox(); assert.deepEqual([box.x, box.y, box.width, box.height], [0, 0, 412, 915]);
 });
-run('the home screen has no black bar at the top', { opts: { colorScheme: 'light' } }, async (t, p) => { const [[c]] = await topPixels(p, 40); assert.equal(c, '255,255,255') });
+run('the home screen has no black bar at the top', { opts: { colorScheme: 'light' } }, async (t, p) => { const [[c]] = await topPixels(p, 40); assert.ok(['108,196,245', '90,75,176', '23,23,77'].includes(c), 'the sky: ' + c) });
 run('text view starts just under the camera area and never runs under the progress line', {}, async (t, p) => {
   await t.open('with-contents.pdf'); await p.evaluate(() => { document.querySelector('#aaBtn').click(); document.querySelector('[data-aatab=font]').click(); document.querySelector('#aaBody [data-v=text]').click(); window.PL.closeSheets() }); await p.waitForTimeout(500);
   const f = await p.locator('#flow').boundingBox(), foot = await p.locator('#foot').boundingBox(); assert.ok(f.y >= 36 && f.y <= 50, 'top ' + f.y); assert.ok(f.y + f.height <= foot.y + 2, `${f.y + f.height} ${foot.y}`) });

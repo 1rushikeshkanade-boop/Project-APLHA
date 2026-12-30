@@ -4,9 +4,9 @@ A PDF reader for the phone that can turn a chapter into a short illustrated stor
 
 | Folder | What it holds |
 |---|---|
-| `web/` | The app's page. No build step: `index.html`, `reader.js` (library, subject shelves, reading), `ai.js` (key, models, the one request function), `stories.js` (chapter stories and the player), `ask.js` (questions and idea animations), `storyart.js` (cut-paper drawings), `daily.js` (the Today page), `garden.js` and `flowers.js` (the garden) |
+| `web/` | The app's page. No build step: `index.html`, `reader.js` (library, subject shelves, reading), `ai.js` (key, models, the one request function), `stories.js` (chapter stories and the player), `ask.js` (questions and idea animations), `storyart.js` (cut-paper drawings), `daily.js` (the Today page), `garden.js`, `flowers.js` and `art/` (the garden), `glim.js` (the character), `challenge.js` (friend challenges) |
 | `tests/` | Browser tests and the test plan |
-| `tools/` | Bundles Anthropic's official SDK into `web/anthropic.min.js` |
+| `tools/` | `art/` renders the pictures. The rest bundles Anthropic's official SDK into `web/anthropic.min.js` |
 
 ## How chapter stories work
 
@@ -47,13 +47,21 @@ Other parts of the page can follow what the user finishes: after each change `da
 
 The app calls `plOpenToday()` when a reminder is tapped and `plRemindersChanged()` when the user returns to it.
 
+## How the look works
+
+`game.css` loads last and gives every screen the same look: the garden's sky and hill on top, tiles and buttons that press down, Baloo 2, and one set of colours for light and dark. New screens should use its shared classes (`.btn`, `.chip`, `.seg`, `.box`, `.sw`, `.mi`, `.sheetp`, `h2.sec`) and variables (`--paper`, `--edge`, `--track`, `--soft`, `--leaf`, `--gold`). The page of an open book is left alone on purpose.
+
 ## How the garden works
 
 A finished task plants a flower and earns coins, and coins buy other flowers. `garden.js` holds the rules and prices, `flowers.js` the drawings.
 
 - `daily.js` sends `pl-day` on `window` after every change, and the garden reads `PLDaily.facts(day)`. Challenges send `pl-task` with `{id, day, done, title}` for tasks the user typed.
+- All four tasks in one day grow a golden flower worth 15 more coins. It cannot be bought.
+- A month is a row of floating islands with 36 places each. The next island opens before the last one is full (`opensAt`), and the page shows how many flowers are missing.
+- On Today, `PLDaily.progress(day)` decides whether a plant is a seed, a sprout, a bud or in bloom. The sky follows the clock (`Glim.sky`).
 - Each flower is one record in the `garden` store. Its id holds the day and the task, so a task can pay only once a day. Undoing a task switches the record off.
 - The coin total is never stored. It is what the flowers earned minus what the bought ones cost.
+- Reading pays too: the daily reading goal (15 minutes unless changed) grows a paper flower and pays 10 coins, and a book read to its last page pays 30, once per book. It is not one of the four tasks for the golden flower. Nothing is celebrated while a book is open: it waits for `pl-closed`.
 - When the page starts, the garden only adds what is missing, so changing a goal later does not take flowers from earlier days.
 - Coins exist only in the app. They are not money and cannot be bought.
 
@@ -62,6 +70,10 @@ A finished task plants a flower and earns coins, and coins buy other flowers. `g
 There is no server and no account, by Rushikesh's choice. `challenge.js` puts a card on Today and keeps everything in `localStorage` under `pl.challenges`. **Friends see progress only when it is sent to them.** A message has a readable part for anyone, and a last line starting `PL1:` that another Paperlight reads when the message is pasted. The first message is also the invitation. The line holds the challenge, the sender's name, their tasks and one bit per task and day; nothing else from Today is in it. `readLine` treats it as untrusted and keeps only known shapes. A newer message from the same person replaces the older one.
 
 A task linked to water, workout or skincare follows `PLDaily.facts(day)` after each `pl-day` event. Ticking a typed task dispatches `pl-task` on `window` with `{id, day, done, title}`.
+
+### Its pictures
+
+Every picture in `web/art/` is rendered in 3D with Blender from the scripts in `tools/art/`, with one camera and one light, so they fit together. To add a flower, write its function in `flowers.py`, add its name to `ALL`, and follow the README there.
 
 ## How Glim works
 
